@@ -7,8 +7,14 @@ public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 namespace SimpleGraph
 
 variable {V : Type*} {v w : V} {G : SimpleGraph V} {s t : Set V}
+/- Problem 1-/
 
-/-- thm 3 -/
+
+
+/-- Theorem 3 -/
+
+
+/- Theorem 2 (corollary of Theorem 2)-/
 
 
 
