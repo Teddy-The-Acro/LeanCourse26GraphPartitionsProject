@@ -9,3 +9,19 @@ namespace SimpleGraph
 variable {V : Type*} {v w : V} {G : SimpleGraph V} {s t : Set V}
 
 /-- thm 3 -/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/- Zoe writing problem 1-/
