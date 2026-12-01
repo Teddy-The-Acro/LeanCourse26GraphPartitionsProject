@@ -10,6 +10,20 @@ variable {V : Type*} {v w : V} {G : SimpleGraph V} {s t : Set V}
 
 /-- thm 3 -/
 
-/-Zoe trying to write down theorem 3-/
-theorem GraphPartition_theorem3 (V : Type*)
-:= by sorry -- nooo
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/-Zoe trying to write down problem 1-/
+theorem GraphPartition_problem1 (d1 d2 : ℕ)
