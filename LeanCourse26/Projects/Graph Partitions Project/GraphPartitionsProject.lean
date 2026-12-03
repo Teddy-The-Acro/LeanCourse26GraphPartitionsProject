@@ -27,12 +27,12 @@ theorem exists_partition_maxDegree_le
 
 /- Theorem 2 (corollary of Theorem 3)-/
 
-theorem exists_partition_maxDegree_k_3
+theorem exists_partition_maxDegree_k
   {V : Type*} [Fintype V] [DecidableEq V] [CompleteLattice V]
   (G : SimpleGraph V) [DecidableRel G.Adj]
   (k : ℕ) (hk: k ≥ 2)
   (f : Fin k → ℕ) (hge : ∀ i : Fin k, f i > 0) (hsum : ∑ i : Fin k, f i ≥ G.maxDegree - k + 1) :
     ∃ g : Fin k → Finset V ,
-      ∀ i j : Fin k, Disjoint (g i) (g j)
-      ∧ Finset.biUnion Finset.univ g = Finset.univ
-      ∧ ∀ i : Fin k, (G.induce (g i)).maxDegree ≤ f i := by sorry
+      ∀ i j : Fin k, Disjoint (g i) (g j) ∧
+      Finset.biUnion Finset.univ g = Finset.univ ∧
+      ∀ i : Fin k, (G.induce (g i)).maxDegree ≤ f i := by sorry
