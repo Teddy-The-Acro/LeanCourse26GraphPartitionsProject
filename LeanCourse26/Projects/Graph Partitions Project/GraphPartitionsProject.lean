@@ -15,15 +15,27 @@ theorem exists_partition_maxDegree_le
     (d₁ d₂ : ℕ) (hd₁ : 0 < d₁) (hd₂ : 0 < d₂)
     (hsum : d₁ + d₂ = G.maxDegree - 1) :
     ∃ V₁ V₂ : Finset V,
-      Disjoint V₁ V₂ ∧
-      V₁ ∪ V₂ = Finset.univ ∧
+      (Disjoint V₁ V₂) ∧
+      (V₁ ∪ V₂ = Finset.univ) ∧
       (G.induce (V₁ : Set V)).maxDegree ≤ d₁ ∧
       (G.induce (V₂ : Set V)).maxDegree ≤ d₂ := by
   sorry
 
 
 /- Theorem 3 -/
-
+theorem exists_partition_with_vertex_degree_bounds
+    {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj]
+    (k : ℕ) (hk : 2 ≤ k)
+    (f : Fin k → V → ℕ)
+    (hpos : ∀ (i : Fin k) (v : V), 1 ≤ f i v)
+    (hsum : ∀ v : V, G.degree v < ∑ i : Fin k, f i v) :
+    ∃ A : Fin k → Finset V,
+      (∀ i j : Fin k, i ≠ j → Disjoint (A i) (A j)) ∧
+      (Finset.univ.biUnion A = Finset.univ) ∧
+      ∀ (i : Fin k) (v : V) (hv : v ∈ A i),
+        (G.induce (A i : Set V)).degree ⟨v, hv⟩ < f i v := by
+  sorry
 
 /- Theorem 2 (corollary of Theorem 3)-/
 
