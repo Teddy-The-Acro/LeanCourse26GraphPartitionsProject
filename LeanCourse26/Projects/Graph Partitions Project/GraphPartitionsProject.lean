@@ -39,6 +39,43 @@ theorem exists_partition_with_vertex_degree_bounds
         (G.induce (A i : Set V)).degree ⟨v, hv⟩ < f i v := by
   sorry
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /- Theorem 2 (corollary of Theorem 3)-/
 
 theorem exists_partition_maxDegree_k
