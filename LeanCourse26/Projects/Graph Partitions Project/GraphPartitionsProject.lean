@@ -6,6 +6,8 @@ public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 namespace SimpleGraph
 
+#click_suggestions
+
 variable {V : Type*} {v w : V} {G : SimpleGraph V} {s t : Set V}
 /- Problem 1-/
 
@@ -42,9 +44,29 @@ theorem exists_partition_with_vertex_degree_bounds
 theorem exists_partition_maxDegree_k
   {V : Type*} [Fintype V] [DecidableEq V] [CompleteLattice V]
   (G : SimpleGraph V) [DecidableRel G.Adj]
-  (k : ℕ) (hk: k ≥ 2)
-  (f : Fin k → ℕ) (hge : ∀ i : Fin k, f i > 0) (hsum : ∑ i : Fin k, f i ≥ G.maxDegree - k + 1) :
+  (k : ℕ) (hk: 2 ≤ k)
+  (d : Fin k → ℕ) (hge : ∀ i : Fin k, d i > 0) (hsum : ∑ i : Fin k, d i ≥ G.maxDegree - k + 1) :
     ∃ g : Fin k → Finset V ,
       ∀ i j : Fin k, Disjoint (g i) (g j) ∧
       Finset.biUnion Finset.univ g = Finset.univ ∧
-      ∀ i : Fin k, (G.induce (g i)).maxDegree ≤ f i := by sorry
+      ∀ i : Fin k, (G.induce (g i)).maxDegree ≤ d i := by
+        let f : Fin k → V → ℕ :=
+          fun i v => d i + 1
+        have hpos : ∀ (i : Fin k) (v : V), 1 ≤ f i v := by
+          intro i v
+          rw [Order.one_le_iff_pos]
+          unfold f
+          apply Nat.add_one_pos
+        have hsum : ∀ v : V, G.degree v < ∑ i : Fin k, f i v := by
+          intro v
+          calc
+            G.degree v ≤ G.maxDegree := by exact degree_le_maxDegree G v
+            _ < G.maxDegree - k + k + 1 := by rw [Nat.lt_add_one_iff]; grw [← le_tsub_add]
+            _ ≤ (∑ i : Fin k, d i) + k := by
+              rw [add_assoc, add_comm k 1, ← add_assoc]
+              gcongr
+            _ = ∑ i : Fin k, (d i + 1) := by
+              rw [Finset.sum_add_distrib, Nat.add_right_inj]
+              simp
+            _ = ∑ i : Fin k, f i v := by unfold f; rfl
+        sorry
