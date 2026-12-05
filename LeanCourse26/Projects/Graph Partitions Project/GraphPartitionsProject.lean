@@ -46,10 +46,10 @@ theorem exists_partition_maxDegree_k
   (G : SimpleGraph V) [DecidableRel G.Adj]
   (k : ℕ) (hk: 2 ≤ k)
   (d : Fin k → ℕ) (hge : ∀ i : Fin k, d i > 0) (hsum : ∑ i : Fin k, d i ≥ G.maxDegree - k + 1) :
-    ∃ g : Fin k → Finset V ,
-      ∀ i j : Fin k, Disjoint (g i) (g j) ∧
-      Finset.biUnion Finset.univ g = Finset.univ ∧
-      ∀ i : Fin k, (G.induce (g i)).maxDegree ≤ d i := by
+    ∃ g : Fin k → Finset V,
+      (∀ i j : Fin k, i ≠ j → Disjoint (g i) (g j)) ∧
+      (Finset.biUnion Finset.univ g = Finset.univ) ∧
+      (∀ i : Fin k, (G.induce (g i)).maxDegree ≤ d i) := by
         let f : Fin k → V → ℕ :=
           fun i v => d i + 1
         have hpos : ∀ (i : Fin k) (v : V), 1 ≤ f i v := by
