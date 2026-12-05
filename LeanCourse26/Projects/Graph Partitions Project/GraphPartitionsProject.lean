@@ -24,7 +24,7 @@ theorem exists_partition_maxDegree_le
   sorry
 
 
-/- Theorem 3 -/
+/- Theorem 3 (Main)-/
 theorem exists_partition_with_vertex_degree_bounds
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
