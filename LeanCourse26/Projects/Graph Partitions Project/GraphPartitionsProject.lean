@@ -5,6 +5,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 namespace SimpleGraph
 
 #click_suggestions
@@ -57,7 +58,37 @@ lemma exists_min_partitionWeight
   apply Finset.exists_min_image S.powerset
     (fun A => partitionWeight G f₁ f₂ A (S \ A))
   exact Finset.powerset_nonempty S
+private lemma degree_in_part
+    {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj]
+    (S : Finset V) (v : V) (hv : v ∈ S) :
+    (G.induce (S : Set V)).degree ⟨v, hv⟩ = (G.neighborFinset v ∩ S).card := by
+  simpa only [Finset.card_map, Finset.toFinset_coe,
+    card_neighborFinset_eq_degree, ← ncard_neighborSet] using
+    congrArg Finset.card
+      (map_neighborFinset_induce (G := G) (s := (S : Set V)) ⟨v, hv⟩)
 
+private lemma edges_after_removing_vertex
+    {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj]
+    (S : Finset V) (v : V) (hv : v ∈ S) :
+    (G.induce ((S \ {v} : Finset V) : Set V)).edgeFinset.card +
+      (G.induce (S : Set V)).degree ⟨v, hv⟩ =
+      (G.induce (S : Set V)).edgeFinset.card := by
+  let H := G.induce (S : Set V)
+  let p : S := ⟨v, hv⟩
+  -- Deleting p from H gives the graph induced on S \ {v}.
+  let e : H.induce ({p}ᶜ : Set S) ≃g G.induce ((S \ {v} : Finset V) : Set V) :=
+    { toEquiv :=
+        (Equiv.subtypeEquivRight (fun x : S =>
+          show x ∈ ({p}ᶜ : Set S) ↔ x.val ∈ S \ {v} from by
+            simp [p, Finset.mem_sdiff, ← Subtype.val_inj])).trans
+          (Equiv.subtypeSubtypeEquivSubtype (fun hx => (Finset.mem_sdiff.mp hx).1))
+      map_rel_iff' := Iff.rfl }
+  change _ + H.degree p = H.edgeFinset.card
+  rw [← e.card_edgeFinset_eq, H.card_edgeFinset_induce_compl_singleton,
+    H.card_edgeFinset_deleteIncidenceSet]
+  exact Nat.sub_add_cancel (H.degree_le_card_edgeFinset p)
 /- Theorem 3 (Main)-/
 theorem exists_partition_with_vertex_degree_bounds
   {V : Type*} [Fintype V] [DecidableEq V]
@@ -87,9 +118,8 @@ theorem exists_partition_with_vertex_degree_bounds
   -- By minimality, the original weight is at most the weight after removing v from A.
   have hmove (v : V) :=
     hmin (A \ {v}) (by simp)
-
-  let B : Finset V := Finset.univ \ A
   -- Removing v from A makes the complementary part equal to B ∪ {v}.
+  let B : Finset V := Finset.univ \ A
   have hBmove (v : V) :
       Finset.univ \ (A \ {v}) = insert v B := by
     ext x
@@ -101,7 +131,36 @@ theorem exists_partition_with_vertex_degree_bounds
   have hdegA (v : V) (hv : v ∈ A) :
       (G.induce (A : Set V)).degree ⟨v, hv⟩ < f 0 v := by
     have hweight := hmove v
-    sorry
+    rw [hBmove v] at hweight
+    by_contra! hbad
+    apply (not_lt_of_ge hweight)
+    have hvB : v ∉ B := by
+      simp [B, Finset.mem_sdiff, hv]
+
+    unfold partitionWeight
+    rw [Finset.sum_insert hvB]
+    rw [← Finset.add_sum_erase A (tailBound f) hv]
+    rw [Finset.erase_eq A v]
+        -- Count the edges lost by A and gained by B.
+    have hEA := edges_after_removing_vertex G A v hv
+    have hEB := edges_after_removing_vertex G (insert v B) v (Finset.mem_insert_self v B)
+    rw [Finset.sdiff_singleton_eq_erase, Finset.erase_insert hvB] at hEB
+
+    have ha := degree_in_part G A v hv
+    have hb := degree_in_part G (insert v B) v (Finset.mem_insert_self v B)
+    rw [Finset.inter_insert_of_notMem (G.notMem_neighborFinset_self v)] at hb
+
+    -- Every neighbor of v belongs to exactly one of A and B.
+    have hpart : G.neighborFinset v ∩ B = G.neighborFinset v \ A := by
+      ext w
+      simp [B, Finset.mem_sdiff, Finset.mem_inter]
+    have hdegrees := Finset.card_inter_add_card_sdiff (G.neighborFinset v) A
+    rw [← hpart, G.card_neighborFinset_eq_degree] at hdegrees
+
+    have htotal := hsplit v
+    dsimp only [B] at hEB hb hdegrees ⊢
+    omega
+
   sorry
 
 
