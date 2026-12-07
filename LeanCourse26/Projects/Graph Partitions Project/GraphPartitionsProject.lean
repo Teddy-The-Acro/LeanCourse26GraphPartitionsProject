@@ -264,7 +264,15 @@ theorem exists_partition_with_vertex_degree_bounds
   let g (i : Fin (n + 1)) (v : B) : ℕ := f i.succ v
   have hg(v : B) : H.degree v < ∑ i : Fin (n + 1), g i v := by
     exact hdegB v v.property
-  
+  -- Partition B using the remaining n + 1 bounds.
+  have rest : ∃ C : Fin (n + 1) → Finset B,
+      (∀ i j, i ≠ j → Disjoint (C i) (C j)) ∧
+      Finset.univ.biUnion C = Finset.univ ∧
+      ∀ i (v : B) (hv : v ∈ C i),
+        (H.induce (C i : Set B)).degree ⟨v, hv⟩ < g i v := by
+    by_cases ht : 2 ≤ n + 1
+    · sorry
+    · sorry
   sorry
 
 
