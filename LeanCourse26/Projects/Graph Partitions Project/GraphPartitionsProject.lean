@@ -339,7 +339,9 @@ theorem exists_partition_with_vertex_degree_bounds
     exact (not_lt_of_ge old_le_new) new_lt_old
   -- Use the remaining bounds on the graph induced by B.
   let H := G.induce (B : Set V)
+  -- Index i in B corresponds to index i.succ among the original bounds.
   let g (i : Fin (n + 1)) (v : B) : ℕ := f i.succ v
+  -- The degree bound on B gives the hypothesis needed for the recursive call on H.
   have hg(v : B) : H.degree v < ∑ i : Fin (n + 1), g i v := by
     exact hdegB v v.property
   -- Partition B using the remaining n + 1 bounds.
@@ -349,12 +351,14 @@ theorem exists_partition_with_vertex_degree_bounds
       ∀ i (v : B) (hv : v ∈ C i),
         (H.induce (C i : Set B)).degree ⟨v, hv⟩ < g i v := by
     by_cases ht : 2 ≤ n + 1
+    -- At least two parts remain, so apply the theorem to H with n + 1 parts.
     · apply exists_partition_with_vertex_degree_bounds H (n + 1) ht g
       · intro i v
         apply hpos
       · exact hg
     · have hn : n = 0 := by omega
       subst n
+      -- With one remaining index, take all vertices of H as the single part.
       refine ⟨fun _ => (Finset.univ : Finset B), ?_, ?_, ?_⟩
       · intro i j hij
         omega
@@ -365,6 +369,32 @@ theorem exists_partition_with_vertex_degree_bounds
         simp at h
         exact h
   obtain ⟨C, hdisC, hcoverC, hdegC⟩ := rest
+  -- View each part of B as a set of vertices of G.
+  let D (i : Fin (n + 1)) : Finset V :=
+    (C i).map (.subtype (· ∈ B))
+
+  have hsub (i : Fin (n + 1)) : D i ⊆ B := by
+    intro v hv
+    obtain ⟨w, _, rfl⟩ := Finset.mem_map.mp hv
+    exact w.property
+  -- The parts D i cover B.
+  have hcoverD : Finset.univ.biUnion D = B := by
+    ext v
+    constructor
+    · intro hv
+      obtain ⟨i, _, hi⟩ := Finset.mem_biUnion.mp hv
+      exact hsub i hi
+    · intro hv
+      -- Regard v as a vertex of H so that we can use hcoverC.
+      let w : B := ⟨v, hv⟩
+      have hw : w ∈ Finset.univ.biUnion C := by
+        rw [hcoverC]
+        exact Finset.mem_univ w
+      obtain ⟨i, hi, hwi⟩ := Finset.mem_biUnion.mp hw
+      -- The vertex w maps back to v, so the same index places v in D i.
+      have hvi : v ∈ D i :=
+        Finset.mem_map.mpr ⟨w, hwi, rfl⟩
+      exact Finset.mem_biUnion.mpr ⟨i, hi, hvi⟩
   sorry
 termination_by k
 decreasing_by omega
