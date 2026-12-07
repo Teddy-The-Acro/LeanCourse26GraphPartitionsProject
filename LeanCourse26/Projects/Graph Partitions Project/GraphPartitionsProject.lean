@@ -254,4 +254,22 @@ theorem exists_partition_maxDegree_k
               rw [Finset.sum_add_distrib, Nat.add_right_inj]
               simp
             _ = ∑ i : Fin k, f i v := by unfold f; rfl
+        have h3: ∃ A : Fin k → Finset V,
+          (∀ i j : Fin k, i ≠ j → Disjoint (A i) (A j)) ∧
+          (Finset.univ.biUnion A = Finset.univ) ∧
+          ∀ (i : Fin k) (v : V) (hv : v ∈ A i),
+            (G.induce (A i : Set V)).degree ⟨v, hv⟩ < f i v := by
+              exact exists_partition_with_vertex_degree_bounds G k hk f hpos hsum
+        obtain ⟨g, ⟨hg1, hg2, hg3⟩⟩ := h3
+        use g
+        refine ⟨hg1, hg2, ?_⟩
+        intro i
+        specialize hg3 i
+        have h : ∃ v , (induce (↑(g i)) G).maxDegree =  (induce (↑(g i)) G).degree v := by
+          -- apply SimpleGraph.exists_maximal_degree_vertex
+          sorry
+        obtain ⟨v, hv⟩ := h
+        specialize hg3 v
         sorry
+
+-- {((induce (↑(g i)) G).degree ⟨v, hv⟩) : ℕ | (v : V) (hv : v ∈ g i)}
