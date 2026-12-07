@@ -129,38 +129,46 @@ theorem exists_partition_with_vertex_degree_bounds
     · simp [B, Finset.mem_sdiff, hx]
   -- Show that each v ∈ A has degree less than f 0 v in the graph induced by A.
   have hdegA (v : V) (hv : v ∈ A) :
-      (G.induce (A : Set V)).degree ⟨v, hv⟩ < f 0 v := by
-    have hweight := hmove v
-    rw [hBmove v] at hweight
+    (G.induce (A : Set V)).degree ⟨v, hv⟩ < f 0 v := by
+    let a := (G.neighborFinset v ∩ A).card
+    let b := (G.neighborFinset v ∩ B).card
+
+    have count : a + b = G.degree v := by
+      simp [a, b, B, ← Finset.inter_sdiff_assoc]
+    have total := hsplit v
+    rw [← count] at total
+    have old_le_new : a + tailBound f v ≤ f 0 v + b := by
+      have hvB : v ∉ B := by simp [B, hv]
+
+      have lost := edges_after_removing_vertex G A v hv
+      have gained := edges_after_removing_vertex G (insert v B) v (Finset.mem_insert_self v B)
+      rw [Finset.sdiff_singleton_eq_erase, Finset.erase_insert hvB] at gained
+      simp only [degree_in_part, Finset.inter_insert_of_notMem (G.notMem_neighborFinset_self v)]
+        at lost gained
+
+      have weights : partitionWeight G (f 0) (tailBound f) A B ≤
+          partitionWeight G (f 0) (tailBound f) (A \ {v}) (insert v B) := by
+        rw [← hBmove v]
+        exact hmove v
+
+      unfold partitionWeight at weights
+      rw [Finset.sum_insert hvB] at weights
+      rw [← Finset.add_sum_erase A (tailBound f) hv, Finset.erase_eq A v] at weights
+      rw [← lost, ← gained] at weights
+      dsimp only [a, b]
+      omega
+    rw [degree_in_part G A v hv]
+    change a < f 0 v
     by_contra! hbad
-    apply (not_lt_of_ge hweight)
-    have hvB : v ∉ B := by
-      simp [B, Finset.mem_sdiff, hv]
 
-    unfold partitionWeight
-    rw [Finset.sum_insert hvB]
-    rw [← Finset.add_sum_erase A (tailBound f) hv]
-    rw [Finset.erase_eq A v]
-        -- Count the edges lost by A and gained by B.
-    have hEA := edges_after_removing_vertex G A v hv
-    have hEB := edges_after_removing_vertex G (insert v B) v (Finset.mem_insert_self v B)
-    rw [Finset.sdiff_singleton_eq_erase, Finset.erase_insert hvB] at hEB
+    have step : f 0 v + b < f 0 v + tailBound f v := calc
+      f 0 v + b ≤ a + b := Nat.add_le_add_right hbad b
+      _ < f 0 v + tailBound f v := total
 
-    have ha := degree_in_part G A v hv
-    have hb := degree_in_part G (insert v B) v (Finset.mem_insert_self v B)
-    rw [Finset.inter_insert_of_notMem (G.notMem_neighborFinset_self v)] at hb
-
-    -- Every neighbor of v belongs to exactly one of A and B.
-    have hpart : G.neighborFinset v ∩ B = G.neighborFinset v \ A := by
-      ext w
-      simp [B, Finset.mem_sdiff, Finset.mem_inter]
-    have hdegrees := Finset.card_inter_add_card_sdiff (G.neighborFinset v) A
-    rw [← hpart, G.card_neighborFinset_eq_degree] at hdegrees
-
-    have htotal := hsplit v
-    dsimp only [B] at hEB hb hdegrees ⊢
-    omega
-
+    have smallB : b < tailBound f v := Nat.lt_of_add_lt_add_left step
+    have new_lt_old : f 0 v + b < a + tailBound f v :=
+      add_lt_add_of_le_of_lt hbad smallB
+    exact (not_lt_of_ge old_le_new) new_lt_old
   sorry
 
 
