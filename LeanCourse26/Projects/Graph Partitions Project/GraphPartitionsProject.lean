@@ -90,6 +90,13 @@ lemma edges_after_removing_vertex
   rw [← e.card_edgeFinset_eq, H.card_edgeFinset_induce_compl_singleton,
     H.card_edgeFinset_deleteIncidenceSet]
   exact Nat.sub_add_cancel (H.degree_le_card_edgeFinset p)
+
+
+
+
+
+
+
 /- Theorem 3 (Main)-/
 theorem exists_partition_with_vertex_degree_bounds
   {V : Type*} [Fintype V] [DecidableEq V]
