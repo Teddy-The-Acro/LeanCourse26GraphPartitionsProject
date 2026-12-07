@@ -349,10 +349,25 @@ theorem exists_partition_with_vertex_degree_bounds
       ∀ i (v : B) (hv : v ∈ C i),
         (H.induce (C i : Set B)).degree ⟨v, hv⟩ < g i v := by
     by_cases ht : 2 ≤ n + 1
-    · sorry
-    · sorry
+    · apply exists_partition_with_vertex_degree_bounds H (n + 1) ht g
+      · intro i v
+        apply hpos
+      · exact hg
+    · have hn : n = 0 := by omega
+      subst n
+      refine ⟨fun _ => (Finset.univ : Finset B), ?_, ?_, ?_⟩
+      · intro i j hij
+        omega
+      · simp
+      · intro i v hv
+        rw [degree_in_part, Finset.inter_univ, H.card_neighborFinset_eq_degree,Fin.eq_zero i]
+        have h := hg v
+        simp at h
+        exact h
+  obtain ⟨C, hdisC, hcoverC, hdegC⟩ := rest
   sorry
-
+termination_by k
+decreasing_by omega
 
 
 
