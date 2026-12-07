@@ -58,6 +58,7 @@ lemma exists_min_partitionWeight
   apply Finset.exists_min_image S.powerset
     (fun A => partitionWeight G f₁ f₂ A (S \ A))
   exact Finset.powerset_nonempty S
+-- The degree of v in G[S] is the number of neighbors of v that belong to S.
 lemma degree_in_part
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -67,7 +68,7 @@ lemma degree_in_part
     card_neighborFinset_eq_degree, ← ncard_neighborSet] using
     congrArg Finset.card
       (map_neighborFinset_induce (G := G) (s := (S : Set V)) ⟨v, hv⟩)
-
+-- Removing v from S deletes one edge of G[S] for each neighbor of v in S.
 lemma edges_after_removing_vertex
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -129,34 +130,42 @@ theorem exists_partition_with_vertex_degree_bounds
     · simp [B, Finset.mem_sdiff, hx]
   -- Show that each v ∈ A has degree less than f 0 v in the graph induced by A.
   have hdegA (v : V) (hv : v ∈ A) :
-    (G.induce (A : Set V)).degree ⟨v, hv⟩ < f 0 v := by
+      (G.induce (A : Set V)).degree ⟨v, hv⟩ < f 0 v := by
     let a := (G.neighborFinset v ∩ A).card
     let b := (G.neighborFinset v ∩ B).card
 
+    -- Every neighbor of v is in exactly one of A and B.
     have count : a + b = G.degree v := by
       simp [a, b, B, ← Finset.inter_sdiff_assoc]
+
     have total := hsplit v
     rw [← count] at total
+
+    -- Moving v from A to B cannot lower the minimum weight.
     have old_le_new : a + tailBound f v ≤ f 0 v + b := by
       have hvB : v ∉ B := by simp [B, hv]
 
+      -- A loses a edges, and B gains b edges.
       have lost := edges_after_removing_vertex G A v hv
-      have gained := edges_after_removing_vertex G (insert v B) v (Finset.mem_insert_self v B)
+      have gained := edges_after_removing_vertex G (insert v B) v
+        (Finset.mem_insert_self v B)
       rw [Finset.sdiff_singleton_eq_erase, Finset.erase_insert hvB] at gained
-      simp only [degree_in_part, Finset.inter_insert_of_notMem (G.notMem_neighborFinset_self v)]
-        at lost gained
+      simp only [degree_in_part,
+        Finset.inter_insert_of_notMem (G.notMem_neighborFinset_self v)] at lost gained
 
       have weights : partitionWeight G (f 0) (tailBound f) A B ≤
           partitionWeight G (f 0) (tailBound f) (A \ {v}) (insert v B) := by
         rw [← hBmove v]
         exact hmove v
 
+      -- Separate the contributions of v and cancel the common terms.
       unfold partitionWeight at weights
       rw [Finset.sum_insert hvB] at weights
       rw [← Finset.add_sum_erase A (tailBound f) hv, Finset.erase_eq A v] at weights
       rw [← lost, ← gained] at weights
       dsimp only [a, b]
       omega
+
     rw [degree_in_part G A v hv]
     change a < f 0 v
     by_contra! hbad
@@ -166,8 +175,10 @@ theorem exists_partition_with_vertex_degree_bounds
       _ < f 0 v + tailBound f v := total
 
     have smallB : b < tailBound f v := Nat.lt_of_add_lt_add_left step
+
     have new_lt_old : f 0 v + b < a + tailBound f v :=
       add_lt_add_of_le_of_lt hbad smallB
+
     exact (not_lt_of_ge old_le_new) new_lt_old
   sorry
 
