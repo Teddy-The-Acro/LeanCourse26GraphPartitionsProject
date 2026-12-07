@@ -391,6 +391,10 @@ theorem exists_partition_with_vertex_degree_bounds
 
 
 /- Theorem 2 (corollary of Theorem 3)-/
+-- for every partition A of V there is a partition A' of V, such that every set of the partition is
+-- nonempty and A ⊆ A'
+-- lemma exists_partition_nonempty {V : Type*} [Fintype V] [DecidableEq V] [CompleteLattice V] [k: ℕ] (A : Fin k → Finset V) : ∃ A' : Fin k → Finset V, ()
+
 
 theorem exists_partition_maxDegree_k
   {V : Type*} [Fintype V] [DecidableEq V] [CompleteLattice V]
@@ -431,11 +435,18 @@ theorem exists_partition_maxDegree_k
         refine ⟨hg1, hg2, ?_⟩
         intro i
         specialize hg3 i
-        have h : ∃ v , (induce (↑(g i)) G).maxDegree =  (induce (↑(g i)) G).degree v := by
-          -- apply SimpleGraph.exists_maximal_degree_vertex
-          sorry
-        obtain ⟨v, hv⟩ := h
-        specialize hg3 v
-        sorry
+        by_cases hnonempty : Nonempty ↑ (g i)
+        · have h : ∃ v, (induce (↑(g i)) G).maxDegree  = (induce (↑(g i)) G).degree v  := by
+            apply SimpleGraph.exists_maximal_degree_vertex
+          obtain ⟨v, hv⟩ := h
+          calc
+            (induce (↑(g i)) G).maxDegree = (induce (↑(g i)) G).degree v := by rw[hv]
+            _ ≤ f i v - 1 := by
+              apply Nat.le_sub_one_of_lt
+              apply hg3
+            _ = d i := by
+              unfold f
+              simp
+        · sorry
 
 -- {((induce (↑(g i)) G).degree ⟨v, hv⟩) : ℕ | (v : V) (hv : v ∈ g i)}
