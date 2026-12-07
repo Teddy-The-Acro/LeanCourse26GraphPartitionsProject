@@ -58,7 +58,7 @@ lemma exists_min_partitionWeight
   apply Finset.exists_min_image S.powerset
     (fun A => partitionWeight G f₁ f₂ A (S \ A))
   exact Finset.powerset_nonempty S
-private lemma degree_in_part
+lemma degree_in_part
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (S : Finset V) (v : V) (hv : v ∈ S) :
@@ -68,7 +68,7 @@ private lemma degree_in_part
     congrArg Finset.card
       (map_neighborFinset_induce (G := G) (s := (S : Set V)) ⟨v, hv⟩)
 
-private lemma edges_after_removing_vertex
+lemma edges_after_removing_vertex
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (S : Finset V) (v : V) (hv : v ∈ S) :
