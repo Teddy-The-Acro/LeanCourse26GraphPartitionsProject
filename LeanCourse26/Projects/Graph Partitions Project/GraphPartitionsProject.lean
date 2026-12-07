@@ -34,9 +34,10 @@ theorem exists_partition_maxDegree_le
 noncomputable def partitionWeight {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (f₁ f₂ : V → ℕ) (A B : Finset V) : ℕ := by
-  refine (G.induce (A : Set V)).edgeFinset.card +
-    (G.induce (B : Set V)).edgeFinset.card + ?_
-  exact (∑ v ∈ A, f₂ v) + (∑ v ∈ B, f₁ v)
+    exact
+    (G.induce (A : Set V)).edgeFinset.card +
+    (G.induce (B : Set V)).edgeFinset.card +
+    ((∑ v ∈ A, f₂ v) + (∑ v ∈ B, f₁ v))
 -- Combine all bounds after index 0 into a single bound for the second part.
 def tailBound {V : Type*} {n : ℕ}
     (f : Fin (n + 2) → V → ℕ) (v : V) : ℕ :=
@@ -64,10 +65,13 @@ lemma degree_in_part
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (S : Finset V) (v : V) (hv : v ∈ S) :
     (G.induce (S : Set V)).degree ⟨v, hv⟩ = (G.neighborFinset v ∩ S).card := by
-  simpa only [Finset.card_map, Finset.toFinset_coe,
-    card_neighborFinset_eq_degree, ← ncard_neighborSet] using
-    congrArg Finset.card
-      (map_neighborFinset_induce (G := G) (s := (S : Set V)) ⟨v, hv⟩)
+  have neighbors :
+      ((G.induce (S : Set V)).neighborFinset ⟨v, hv⟩).map (.subtype (· ∈ S)) =
+        G.neighborFinset v ∩ S := by
+    ext w
+    simp
+  rw [← neighbors]
+  simp
 -- Removing v from S deletes one edge of G[S] for each neighbor of v in S.
 lemma edges_after_removing_vertex
     {V : Type*} [Fintype V] [DecidableEq V]
@@ -98,6 +102,11 @@ lemma edges_after_removing_vertex
 
 
 /- Theorem 3 (Main)-/
+
+/-- Partition the vertices into `k` parts so that each vertex `v` in part `i`
+has fewer than `f i v` neighbors in that part. The proof splits off the first
+part by minimizing `partitionWeight`, then partitions the remaining vertices. -/
+
 theorem exists_partition_with_vertex_degree_bounds
   {V : Type*} [Fintype V] [DecidableEq V]
   (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -138,13 +147,14 @@ theorem exists_partition_with_vertex_degree_bounds
   -- Show that each v ∈ A has degree less than f 0 v in the graph induced by A.
   have hdegA (v : V) (hv : v ∈ A) :
       (G.induce (A : Set V)).degree ⟨v, hv⟩ < f 0 v := by
+    -- Let a and b count the neighbors of v in A and B, respectively.
     let a := (G.neighborFinset v ∩ A).card
     let b := (G.neighborFinset v ∩ B).card
 
     -- Every neighbor of v is in exactly one of A and B.
     have count : a + b = G.degree v := by
       simp [a, b, B, ← Finset.inter_sdiff_assoc]
-
+    -- Rewrite the total degree bound using a + b.
     have total := hsplit v
     rw [← count] at total
 
@@ -159,7 +169,7 @@ theorem exists_partition_with_vertex_degree_bounds
       rw [Finset.sdiff_singleton_eq_erase, Finset.erase_insert hvB] at gained
       simp only [degree_in_part,
         Finset.inter_insert_of_notMem (G.notMem_neighborFinset_self v)] at lost gained
-
+      -- Compare the original partition with the one obtained by moving v to B.
       have weights : partitionWeight G (f 0) (tailBound f) A B ≤
           partitionWeight G (f 0) (tailBound f) (A \ {v}) (insert v B) := by
         rw [← hBmove v]
@@ -175,18 +185,84 @@ theorem exists_partition_with_vertex_degree_bounds
 
     rw [degree_in_part G A v hv]
     change a < f 0 v
+    -- Suppose v has at least f 0 v neighbors in A.
     by_contra! hbad
-
+    -- Use f 0 v ≤ a in the bound on a + b.
     have step : f 0 v + b < f 0 v + tailBound f v := calc
       f 0 v + b ≤ a + b := Nat.add_le_add_right hbad b
       _ < f 0 v + tailBound f v := total
-
+    -- Use f 0 v ≤ a in the bound on a + b.
     have smallB : b < tailBound f v := Nat.lt_of_add_lt_add_left step
-
+    -- Moving v to B would strictly lower the weight, contradicting minimality.
     have new_lt_old : f 0 v + b < a + tailBound f v :=
       add_lt_add_of_le_of_lt hbad smallB
 
     exact (not_lt_of_ge old_le_new) new_lt_old
+  -- After moving v into A, the complementary part is B \ {v}.
+  have hAmove (v : V) :
+    Finset.univ \ (insert v A) = B \ {v} := by
+    ext x
+    by_cases hx : x = v
+    · simp [B, Finset.mem_sdiff, hx]
+    · simp [B, Finset.mem_sdiff, hx]
+  -- Prove the degree bound in B by considering a move from B to A.
+  have hdegB (v : V) (hv : v ∈ B) :
+      (G.induce (B : Set V)).degree ⟨v, hv⟩ < tailBound f v := by
+    let a := (G.neighborFinset v ∩ A).card
+    let b := (G.neighborFinset v ∩ B).card
+    -- Every neighbor of v lies in exactly one part, so a + b is its total degree.
+    have count : a + b = G.degree v := by
+      simp [a, b, B, ← Finset.inter_sdiff_assoc]
+
+    have total : a + b < f 0 v + tailBound f v := by
+      rw [count]
+      exact hsplit v
+    -- By minimality, moving v into A cannot decrease the weight.
+    have weights : partitionWeight G (f 0) (tailBound f) A B ≤
+        partitionWeight G (f 0) (tailBound f) (insert v A) (B \ {v}) := by
+      rw [← hAmove v]
+      exact hmin (insert v A) (by simp)
+    -- B loses the edges from v to its neighbors in B,andA gains the edges from v to its neighbors
+    -- in A.
+    have lost := edges_after_removing_vertex G B v hv
+    have gained := edges_after_removing_vertex G (insert v A) v
+      (Finset.mem_insert_self v A)
+    -- Since v was outside A, erasing it from the enlarged part recovers A.
+    have hvA : v ∉ A := (Finset.mem_sdiff.mp hv).2
+    rw [Finset.sdiff_singleton_eq_erase, Finset.erase_insert hvA] at gained
+    rw [degree_in_part] at lost gained
+    rw [Finset.inter_insert_of_notMem (G.notMem_neighborFinset_self v)] at gained
+    -- Cancel the unchanged terms to compare the old and new contributions of v.
+    have old_le_new : b + f 0 v ≤ a + tailBound f v := by
+      unfold partitionWeight at weights
+      rw [Finset.sum_insert hvA] at weights
+      rw [← Finset.add_sum_erase B (f 0) hv, Finset.erase_eq B v] at weights
+      rw [← lost, ← gained] at weights
+      dsimp only [a, b]
+      omega
+
+    rw [degree_in_part G B v hv]
+    change b < tailBound f v
+    -- Suppose v has at least tailBound f v neighbors in B.
+    by_contra! hbad
+    -- Use tailBound f v ≤ b together with the bound on a + b.
+    have step : a + tailBound f v < f 0 v + tailBound f v := by
+      calc
+        a + tailBound f v ≤ a + b := Nat.add_le_add_left hbad a
+        _ < f 0 v + tailBound f v := total
+    -- Cancel tailBound f v on both sides to obtain a < f 0 v.
+    have smallA : a < f 0 v := Nat.lt_of_add_lt_add_right step
+
+    -- The move would strictly lower the weight, contradicting minimality.
+    have new_lt_old : a + tailBound f v < b + f 0 v := by
+      rw [Nat.add_comm b (f 0 v)]
+      exact add_lt_add_of_lt_of_le smallA hbad
+
+    exact (not_lt_of_ge old_le_new) new_lt_old
+  -- Use the remaining bounds on the graph induced by B.
+  let H := G.induce (B : Set V)
+  let g (i : Fin (n + 1)) (v : B) : ℕ := f i.succ v
+  
   sorry
 
 
