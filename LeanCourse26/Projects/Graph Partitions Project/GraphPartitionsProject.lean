@@ -312,30 +312,6 @@ theorem exists_partition_with_vertex_degree_bounds
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /- Theorem 2 (corollary of Theorem 3)-/
 
 theorem exists_partition_maxDegree_k
