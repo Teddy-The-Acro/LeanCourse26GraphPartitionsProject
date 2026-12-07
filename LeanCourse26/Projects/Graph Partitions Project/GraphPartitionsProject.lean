@@ -262,6 +262,8 @@ theorem exists_partition_with_vertex_degree_bounds
   -- Use the remaining bounds on the graph induced by B.
   let H := G.induce (B : Set V)
   let g (i : Fin (n + 1)) (v : B) : ℕ := f i.succ v
+  have hg(v : B) : H.degree v < ∑ i : Fin (n + 1), g i v := by
+    exact hdegB v v.property
   
   sorry
 
