@@ -391,10 +391,6 @@ theorem exists_partition_with_vertex_degree_bounds
 
 
 /- Theorem 2 (corollary of Theorem 3)-/
--- for every partition A of V there is a partition A' of V, such that every set of the partition is
--- nonempty and A ⊆ A'
--- lemma exists_partition_nonempty {V : Type*} [Fintype V] [DecidableEq V] [CompleteLattice V] [k: ℕ] (A : Fin k → Finset V) : ∃ A' : Fin k → Finset V, ()
-
 
 theorem exists_partition_maxDegree_k
   {V : Type*} [Fintype V] [DecidableEq V] [CompleteLattice V]
@@ -448,5 +444,3 @@ theorem exists_partition_maxDegree_k
               unfold f
               simp
         · sorry
-
--- {((induce (↑(g i)) G).degree ⟨v, hv⟩) : ℕ | (v : V) (hv : v ∈ g i)}
