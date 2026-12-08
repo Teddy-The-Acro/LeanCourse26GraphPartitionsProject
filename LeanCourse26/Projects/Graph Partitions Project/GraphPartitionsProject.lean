@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Tactic.Linarith
 public import Init.Data.Nat.Div.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 namespace SimpleGraph
 
 #click_suggestions
@@ -488,4 +489,10 @@ theorem exists_partition_maxDegree_k
             _ = d i := by
               unfold f
               simp
-        · sorry
+        · push Not at hnonempty
+          simp at hnonempty
+          -- calc
+            --(induce (↑(g i)) G).maxDegree = 0 := by
+              --rw [maxDegree_eq_zero_iff]
+              --rw [← induce_empty]
+          sorry
