@@ -491,8 +491,8 @@ theorem exists_partition_maxDegree_k
               simp
         · push Not at hnonempty
           simp at hnonempty
-          -- calc
-            --(induce (↑(g i)) G).maxDegree = 0 := by
-              --rw [maxDegree_eq_zero_iff]
-              --rw [← induce_empty]
-          sorry
+          calc
+            (induce (↑(g i)) G).maxDegree = 0 := by
+              rw [hnonempty]
+              simp only [SetLike.coe_sort_coe, maxDegree_of_subsingleton]
+            _ ≤ d i := by norm_num
