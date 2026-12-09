@@ -10,6 +10,11 @@ public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Tactic.Linarith
 public import Init.Data.Nat.Div.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Subgraph
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Subgraph
+public import Mathlib.Order.Minimal
+public import Mathlib.Tactic.FinCases
 namespace SimpleGraph
 
 #click_suggestions
@@ -406,12 +411,7 @@ decreasing_by omega
 
 
 
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Combinatorics.SimpleGraph.Subgraph
-import Mathlib.Order.Minimal
-import Mathlib.Tactic.FinCases
+
 
 #click_suggestions
 
