@@ -581,40 +581,6 @@ theorem Borodin_coloring {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGrap
 #check Disjoint
 
 
-open Finset in
-/-- Colouring version: every vertex has fewer than `f (c v) v` neighbours of its own colour. -/
-theorem Borodin_coloring {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (k : ℕ) (f : Fin k → V → ℕ) (hf' : ∀ v, G.degree v < ∑ i, f i v) :
-    ∃ c : V → Fin k, ∀ v, #{u ∈ G.neighborFinset v | c u = c v} < f (c v) v := by
-  -- no vertices: nothing to prove; otherwise `hf'` forces at least one colour
-  obtain hV | ⟨⟨v₀⟩⟩ := isEmpty_or_nonempty V
-  · exact ⟨isEmptyElim, isEmptyElim⟩
-  have hk : 0 < k := by
-    rcases k with _ | k
-    · simpa using hf' v₀
-    · omega
-  -- weight: twice the number of monochromatic edges, plus the `f`-values of the unused colours
-  let w (c : V → Fin k) : ℕ :=
-    ∑ v, #{u ∈ G.neighborFinset v | c u = c v} + 2 * ∑ v, ∑ j ∈ univ.erase (c v), f j v
-  obtain ⟨c, -, hmin⟩ := exists_min_image univ w ⟨fun _ => ⟨0, hk⟩, mem_univ _⟩
-  refine ⟨c, fun v => ?_⟩
-  by_contra! h
-  -- pigeonhole: some colour `j` has fewer than `f j v` neighbours of `v`
-  obtain ⟨j, hj⟩ : ∃ j, #{u ∈ G.neighborFinset v | c u = j} < f j v := by
-    by_contra! hall
-    have hdeg := card_eq_sum_card_fiberwise (f := c) (s := G.neighborFinset v) (t := univ)
-      fun _ _ => mem_univ _
-    rw [G.card_neighborFinset_eq_degree] at hdeg
-    have := sum_le_sum fun j (_ : j ∈ univ) => hall j
-    have := hf' v
-    omega
-  -- moving `v` to colour `j` lowers the weight (should pass, not done yet)
-  have key : w (Function.update c v j) < w c := by
-    sorry
-  exact absurd (hmin _ (mem_univ _)) (not_le.mpr key)
-
-#check Fin.tail
-#check Disjoint
 
 
 
