@@ -206,12 +206,12 @@ theorem exists_partition_with_vertex_degree_bounds
     ⟨k - 2, (Nat.sub_add_cancel hk).symm⟩
 
   subst k
-  -- Rewrite the degree hypothesis using the two bounds f 0 and tailBound f.
+  -- 1. Separate the bound for the first part. The remaining bounds sum to tailBound f.
   have hsplit (v : V) : G.degree v < f 0 v + tailBound f v := by
     have h := hsum v
     rw [sum_eq_first_add_tail f v] at h
     exact h
-  -- Choose a partition of the whole vertex set with minimum weight for these two bounds.
+  -- 2. Choose A to minimize the weight of the partition (A, V \ A).
   obtain ⟨A, hA, hmin⟩ :=
     exists_min_partitionWeight G (f 0) (tailBound f) (Finset.univ : Finset V)
   -- By minimality, the original weight is at most the weight after removing v from A.
@@ -226,7 +226,7 @@ theorem exists_partition_with_vertex_degree_bounds
     · rw [hx, Finset.mem_insert]
       simp [Finset.mem_sdiff, Finset.mem_univ]
     · simp [B, Finset.mem_sdiff, hx]
-  -- Show that each v ∈ A has degree less than f 0 v in the graph induced by A.
+  -- 3. If a vertex in A violates its bound, moving it to B contradicts minimality.
   have hdegA (v : V) (hv : v ∈ A) :
       (G.induce (A : Set V)).degree ⟨v, hv⟩ < f 0 v := by
     -- Let a and b count the neighbors of v in A and B, respectively.
@@ -273,7 +273,7 @@ theorem exists_partition_with_vertex_degree_bounds
     have step : f 0 v + b < f 0 v + tailBound f v := calc
       f 0 v + b ≤ a + b := Nat.add_le_add_right hbad b
       _ < f 0 v + tailBound f v := total
-    -- Use f 0 v ≤ a in the bound on a + b.
+    -- Cancel f 0 v to get the strict bound in B.
     have smallB : b < tailBound f v := Nat.lt_of_add_lt_add_left step
     -- Moving v to B would strictly lower the weight, contradicting minimality.
     have new_lt_old : f 0 v + b < a + tailBound f v :=
@@ -287,7 +287,7 @@ theorem exists_partition_with_vertex_degree_bounds
     by_cases hx : x = v
     · simp [B, Finset.mem_sdiff, hx]
     · simp [B, Finset.mem_sdiff, hx]
-  -- Prove the degree bound in B by considering a move from B to A.
+  -- 4. Use the same argument with a move from B to A to prove the degree bound in B.
   have hdegB (v : V) (hv : v ∈ B) :
       (G.induce (B : Set V)).degree ⟨v, hv⟩ < tailBound f v := by
     let a := (G.neighborFinset v ∩ A).card
@@ -304,8 +304,7 @@ theorem exists_partition_with_vertex_degree_bounds
         partitionWeight G (f 0) (tailBound f) (insert v A) (B \ {v}) := by
       rw [← hAmove v]
       exact hmin (insert v A) (by simp)
-    -- B loses the edges from v to its neighbors in B,andA gains the edges from v to its neighbors
-    -- in A.
+    -- B loses the b edges from v to B, and A gains the a edges from v to A.
     have lost := edges_after_removing_vertex G B v hv
     have gained := edges_after_removing_vertex G (insert v A) v
       (Finset.mem_insert_self v A)
@@ -341,7 +340,7 @@ theorem exists_partition_with_vertex_degree_bounds
       exact add_lt_add_of_lt_of_le smallA hbad
 
     exact (not_lt_of_ge old_le_new) new_lt_old
-  -- Use the remaining bounds on the graph induced by B.
+  -- 5. Partition G[B] using the remaining bounds. If only one part remains, take all of B.
   let H := G.induce (B : Set V)
   -- Index i in B corresponds to index i.succ among the original bounds.
   let g (i : Fin (n + 1)) (v : B) : ℕ := f i.succ v
@@ -373,7 +372,7 @@ theorem exists_partition_with_vertex_degree_bounds
         simp at h
         exact h
   obtain ⟨C, hdisC, hcoverC, hdegC⟩ := rest
-  -- View each part of B as a set of vertices of G.
+  -- 6. View each part C i of B as a finset D i in V and show that their union is B.
   let D (i : Fin (n + 1)) : Finset V :=
     (C i).map (.subtype (· ∈ B))
 
@@ -399,7 +398,51 @@ theorem exists_partition_with_vertex_degree_bounds
       have hvi : v ∈ D i :=
         Finset.mem_map.mpr ⟨w, hwi, rfl⟩
       exact Finset.mem_biUnion.mpr ⟨i, hi, hvi⟩
-  sorry
+
+  -- 7. Transfer the degree bound given by induction from C i to D i.
+  have hdegD (i : Fin (n + 1)) (v : V) (hv : v ∈ D i) :
+      (G.induce (D i : Set V)).degree ⟨v, hv⟩ < f i.succ v := by
+    -- Since D i is the image of C i, choose a vertex w ∈ C i that maps to v.
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hv
+    -- By definition, g i w is the original bound f i.succ (w : V).
+    calc
+      _ = (H.induce (C i : Set B)).degree ⟨w, hw⟩ := degree_in_subpart G B (C i) w hw
+      _ < g i w := hdegC i w hw
+
+  -- 8. Build the final partition. Fin.cons A D places A at index 0 and D i at index i.succ.
+  have hAB : Disjoint A B := Finset.disjoint_sdiff
+  refine ⟨Fin.cons A D, ?_, ?_, ?_⟩
+
+  -- Each D j lies in B and is disjoint from A. For two remaining parts, use hdisC.
+  · intro i j hij
+    cases i using Fin.cases with
+    | zero =>
+      cases j using Fin.cases with
+      | zero => exact (hij rfl).elim
+      | succ j => exact hAB.mono_right (hsub j)
+    | succ i =>
+      cases j using Fin.cases with
+      | zero => exact (hAB.mono_right (hsub i)).symm
+      | succ j =>
+        have hne : i ≠ j := by
+          intro heq
+          exact hij (congrArg Fin.succ heq)
+        -- The embedding into V preserves the disjointness of C i and C j.
+        exact (Finset.disjoint_map _).mpr (hdisC i j hne)
+
+  -- Separate A from the union, then use hcoverD to identify the remaining union with B.
+  · calc
+      Finset.univ.biUnion (Fin.cons A D) = A ∪ Finset.univ.biUnion D := by
+        ext v
+        simp [Fin.exists_fin_succ]
+      _ = A ∪ B := by rw [hcoverD]
+      _ = Finset.univ := Finset.union_sdiff_of_subset (Finset.subset_univ A)
+
+  -- Apply hdegA at index 0 and hdegD at each successor index.
+  · intro i
+    cases i using Fin.cases with
+    | zero => exact hdegA
+    | succ i => exact hdegD i
 termination_by k
 decreasing_by omega
 
