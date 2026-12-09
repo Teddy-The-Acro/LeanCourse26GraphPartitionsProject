@@ -523,7 +523,7 @@ lemma SimpleGraph.Subgraph.ncard_edgeSet_induce_insert {V : Type*} [Finite V]
       by_cases hx : x = v <;> simp [L, Subgraph.deleteVerts, hx, hv]
     · funext x y
       apply propext
-      simp only [L, Subgraph.induce_adj, Subgraph.induce_verts, Subgraph.top_adj, Set.mem_insert_iff]
+      simp only[L, Subgraph.induce_adj, Subgraph.induce_verts, Subgraph.top_adj, Set.mem_insert_iff]
       grind
   have h := L.ncard_edgeSet_eq_deleteVerts_add v
   rwa [hdel] at h
