@@ -467,6 +467,144 @@ theorem exists_partition_with_vertex_degree_bounds
 termination_by k
 decreasing_by omega
 
+/-! ### Theorem 3. A compact proof by induction -/
+
+namespace CompactProof
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable (G : SimpleGraph V) [DecidableRel G.Adj]
+
+lemma partitionWeight_swap (p q : V → ℕ) (A B : Finset V) :
+    partitionWeight G p q A B = partitionWeight G q p B A := by
+  unfold partitionWeight
+  ac_rfl
+
+/-- Moving a vertex out of a minimum-weight part proves its degree bound. -/
+lemma degree_lt_of_min_weight (p q : V → ℕ) (A : Finset V)
+    (hsum : ∀ v, G.degree v < p v + q v)
+    (hmin : ∀ C : Finset V, partitionWeight G p q A Aᶜ ≤ partitionWeight G p q C Cᶜ)
+    (v : V) (hv : v ∈ A) : (G.induce (A : Set V)).degree ⟨v, hv⟩ < p v := by
+  let a := (G.neighborFinset v ∩ A).card
+  let b := (G.neighborFinset v ∩ Aᶜ).card
+  have total : a + b < p v + q v := calc
+    a + b = G.degree v := by simp [a, b, ← Finset.sdiff_eq_inter_compl]
+    _ < p v + q v := hsum v
+  -- Moving v loses a edges on the left and gains b on the right.
+  have hvB : v ∉ Aᶜ := by simp [hv]
+  have lost := edges_after_removing_vertex G A v hv
+  have gained := edges_after_removing_vertex G (insert v Aᶜ) v (Finset.mem_insert_self v _)
+  rw [Finset.sdiff_singleton_eq_erase] at lost gained
+  rw [Finset.erase_insert hvB] at gained
+  simp only [degree_in_part, Finset.inter_insert_of_notMem (G.notMem_neighborFinset_self v)]
+    at lost gained
+  have old_le_new : a + q v ≤ b + p v := by
+    have move := hmin (A.erase v)
+    rw [Finset.compl_erase, partitionWeight, partitionWeight, Finset.sum_insert hvB,
+      ← Finset.add_sum_erase A q hv, ← lost, ← gained] at move
+    dsimp only [a, b]
+    omega
+  -- A violation would give b < q v and make the new weight smaller.
+  rw [degree_in_part]
+  change a < p v
+  by_contra! hbad
+  have hb : b < q v := by omega
+  have drop : b + p v < a + q v := by
+    rw [Nat.add_comm a (q v)]
+    exact add_lt_add_of_lt_of_le hb hbad
+  exact (not_lt_of_ge old_le_new) drop
+
+/-- One minimum-weight split satisfies both bounds, by exchanging the two sides. -/
+lemma exists_degree_split (p q : V → ℕ) (hsum : ∀ v, G.degree v < p v + q v) :
+    ∃ A : Finset V,
+      (∀ v (hv : v ∈ A), (G.induce (A : Set V)).degree ⟨v, hv⟩ < p v) ∧
+      (∀ v (hv : v ∈ Aᶜ), (G.induce (Aᶜ : Finset V)).degree ⟨v, hv⟩ < q v) := by
+  obtain ⟨A, _, hA⟩ := exists_min_partitionWeight G p q Finset.univ
+  have hmin (C : Finset V) : partitionWeight G p q A Aᶜ ≤ partitionWeight G p q C Cᶜ :=
+    hA C (by simp)
+  refine ⟨A, degree_lt_of_min_weight G p q A hsum hmin, ?_⟩
+  apply degree_lt_of_min_weight G q p Aᶜ
+  · intro v
+    simpa only [Nat.add_comm (q v)] using hsum v
+  · intro C
+    simpa only [partitionWeight_swap G q p, compl_compl] using hmin Cᶜ
+
+/-- Disjoint parts cover the graph and each vertex satisfies its own part's bound. -/
+def IsDegreePartition {k : ℕ} (f : Fin k → V → ℕ) (P : Fin k → Finset V) : Prop :=
+  Pairwise (fun i j => Disjoint (P i) (P j)) ∧ Finset.univ.biUnion P = Finset.univ ∧
+    ∀ i v (hv : v ∈ P i), (G.induce (P i : Set V)).degree ⟨v, hv⟩ < f i v
+
+/-- Put A first and lift the parts of its complement into the original vertex type. -/
+lemma prepend_degree_part {n : ℕ} (f : Fin (n + 2) → V → ℕ) (A : Finset V)
+    (hA : ∀ v (hv : v ∈ A), (G.induce (A : Set V)).degree ⟨v, hv⟩ < f 0 v)
+    (C : Fin (n + 1) → Finset ↥(Aᶜ))
+    (hC : IsDegreePartition (G.induce (Aᶜ : Finset V)) (fun i v => f i.succ v) C) :
+    ∃ P, IsDegreePartition G f P := by
+  obtain ⟨hdis, hcover, hdeg⟩ := hC
+  let D (i : Fin (n + 1)) := (C i).map (.subtype (· ∈ Aᶜ))
+  have hAD (i) : Disjoint A (D i) :=
+    disjoint_compl_right.mono_right (Finset.map_subtype_subset (C i))
+  have hcoverD : Finset.univ.biUnion D = Aᶜ := calc
+    _ = (Finset.univ.biUnion C).map (.subtype (· ∈ Aᶜ)) := by
+      simp only [D, Finset.map_eq_image, Finset.biUnion_image]
+    _ = Aᶜ := by rw [hcover, Finset.univ_eq_attach, Finset.attach_map_val]
+  refine ⟨Fin.cons A D, ?_, ?_, ?_⟩
+  · rw [pairwise_fin_succ_iff]
+    refine ⟨fun i => (hAD i).symm, hAD, ?_⟩
+    intro i j hij
+    exact (Finset.disjoint_map _).mpr (hdis hij)
+  · calc
+      Finset.univ.biUnion (Fin.cons A D) = A ∪ Finset.univ.biUnion D := by
+        ext v
+        simp [Fin.exists_fin_succ]
+      _ = Finset.univ := by rw [hcoverD, Finset.union_compl]
+  · intro i
+    refine Fin.cases hA ?_ i
+    intro j v hv
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hv
+    exact (degree_in_subpart G Aᶜ (C j) w hw).trans_lt (hdeg j w hw)
+
+end CompactProof
+
+/-- A second proof of Theorem 3. Use a minimum-weight split in both directions,
+then induct on the number of remaining parts. -/
+
+theorem exists_partition_with_vertex_degree_bounds_compact
+  {V : Type*} [Fintype V] [DecidableEq V]
+  (G : SimpleGraph V) [DecidableRel G.Adj]
+  (k : ℕ) (hk : 2 ≤ k)
+  (f : Fin k → V → ℕ)
+  (hpos : ∀ (i : Fin k) (v : V), 1 ≤ f i v)
+  (hsum : ∀ v : V, G.degree v < ∑ i : Fin k, f i v) :
+  ∃ A : Fin k → Finset V,
+    (∀ i j : Fin k, i ≠ j → Disjoint (A i) (A j)) ∧
+    (Finset.univ.biUnion A = Finset.univ) ∧
+    ∀ (i : Fin k) (v : V) (hv : v ∈ A i),
+      (G.induce (A i : Set V)).degree ⟨v, hv⟩ < f i v := by
+  -- Start at one part so each induction step can remove the first bound.
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+  clear hk
+  change ∃ P, CompactProof.IsDegreePartition G f P
+  induction m generalizing V with
+  | zero =>
+    refine ⟨fun _ => Finset.univ, ?_, by simp, ?_⟩
+    · intro i j hij
+      omega
+    · intro i v hv
+      rw [degree_in_part, Finset.inter_univ, G.card_neighborFinset_eq_degree, Fin.eq_zero i]
+      simpa using hsum v
+  | succ n ih =>
+    -- Split off A using the first bound and the sum of all remaining bounds.
+    have hsplit (v : V) : G.degree v < f 0 v + tailBound f v := by
+      simpa only [sum_eq_first_add_tail] using hsum v
+    obtain ⟨A, hdegA, hdegB⟩ :=
+      CompactProof.exists_degree_split G (f 0) (tailBound f) hsplit
+    -- Apply induction inside B, then put A in front of the resulting parts.
+    let B := Aᶜ
+    let H := G.induce (B : Set V)
+    let g (i : Fin (n + 1)) (v : B) := f i.succ v
+    have hg (v : B) : H.degree v < ∑ i, g i v := hdegB v v.property
+    obtain ⟨C, hC⟩ := ih H g (fun i v => hpos i.succ v) hg
+    exact CompactProof.prepend_degree_part G f A hdegA C hC
 
 
 
