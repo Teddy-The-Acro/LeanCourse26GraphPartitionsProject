@@ -406,12 +406,152 @@ decreasing_by omega
 
 
 
+open SimpleGraph
 
+#check SimpleGraph.Subgraph
 
+/-- Deleting a vertex from a subgraph removes exactly the edges at that vertex. -/
+lemma SimpleGraph.Subgraph.ncard_edgeSet_eq_deleteVerts_add {V : Type*} [Finite V]
+    {G : SimpleGraph V} (K : G.Subgraph) (v : V) :
+    K.edgeSet.ncard = (K.deleteVerts {v}).edgeSet.ncard + (K.neighborSet v).ncard := by
+  -- the edges of `K` are those of `K.deleteVerts {v}` together with the edges `s(v, u)` at `v`
+  have hEq : K.edgeSet = (K.deleteVerts {v}).edgeSet ∪ (fun u => s(v, u)) '' K.neighborSet v := by
+    ext e
+    induction e with | _ a b
+    have h₁ := @K.edge_vert
+    have h₂ : ∀ a b, K.Adj a b → K.Adj b a := fun _ _ h => h.symm
+    simp
+    grind
+  rw [hEq, Set.ncard_union_eq (Set.disjoint_left.mpr (by rintro e he ⟨u, -, rfl⟩; simp at he))
+    (Set.toFinite _) (Set.toFinite _),
+    Set.ncard_image_of_injective _ fun _ _ h => Sym2.congr_right.mp h]
 
+/-- Adding a new vertex `v` to a subgraph adds exactly the edges at `v`. -/
+lemma SimpleGraph.Subgraph.ncard_edgeSet_sup_singletonSubgraph {V : Type*} [Finite V]
+    {G : SimpleGraph V} (K : G.Subgraph) {v : V} (hv : v ∉ K.verts) :
+    (K ⊔ G.singletonSubgraph v).edgeSet.ncard =
+      K.edgeSet.ncard + ((K ⊔ G.singletonSubgraph v).neighborSet v).ncard := by
+  have h₁ := @K.edge_vert
+  have h₂ : ∀ a b, K.Adj a b → K.Adj b a := fun _ _ h => h.symm
+  -- deleting `v` again gives back `K`, so this is the removal lemma read backwards
+  have hK : (K ⊔ G.singletonSubgraph v).deleteVerts {v} = K :=
+    Subgraph.ext (by ext a; simp; grind) (by ext a b; simp; grind)
+  have := (K ⊔ G.singletonSubgraph v).ncard_edgeSet_eq_deleteVerts_add v
+  rwa [hK] at this
 
+theorem Borodin {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
+    (k : ℕ) (hk : 2 ≤ k) (f : Fin k → V → ℕ) (hf : ∀ i v, 1 ≤ f i v)
+    (hf' : ∀ v, G.degree v ≤ ∑ i, f i v) :
+    ∃ H : Fin k → Subgraph G, (∀ i, Nonempty (H i).verts) ∧ (⨆ i, (H i).verts = ⊤) ∧ (∀ i j, i ≠ j → Disjoint (H i) (H j)) ∧
+      (∀ i v, ((H i).neighborSet v).ncard < f i v) := by
+  induction k, hk using Nat.le_induction with
+  | base =>
+    let (H : Subgraph G) : Fintype H.verts := Fintype.ofFinite H.verts
+    let w (H₁ H₂ : Subgraph G)  : ℕ :=
+      H₁.edgeSet.ncard + H₂.edgeSet.ncard + ∑ v ∈ H₁.verts, f 1 v + ∑ v ∈ H₂.verts, f 0 v
+    obtain hV | hV := subsingleton_or_nontrivial V
+    · -- at most one vertex: no pair of nonempty disjoint subgraphs exists, handle separately
+      sorry
+    obtain ⟨a, b, hab⟩ := exists_pair_ne V
 
+    obtain ⟨⟨H₁, H₂⟩, ⟨hH, hH', hne₁, hne₂⟩, hmin⟩ :=
+      exists_minimalFor_of_wellFoundedLT
+        (fun (H : Subgraph G × Subgraph G) ↦ (Disjoint H.1 H.2) ∧ (H.1.verts ⊔ H.2.verts = ⊤) ∧
+         H.1.verts.Nonempty ∧ H.2.verts.Nonempty)
+        (fun H ↦ w H.1 H.2)
+        ⟨((⊤ : Subgraph G).induce {a}, (⊤ : Subgraph G).induce {a}ᶜ),
+          Subgraph.disjoint_verts_iff_disjoint.mp (by simp), by simp, ⟨a, by simp⟩,
+          ⟨b, by simpa using hab.symm⟩⟩
+    replace hne₁ : H₁.verts.Nonempty := hne₁
+    replace hne₂ : H₂.verts.Nonempty := hne₂
+    replace  hH : Disjoint H₁ H₂ := hH
+    replace hH' : H₁.verts ⊔ H₂.verts = ⊤ := hH'
+    replace hmin : ∀ K₁ K₂, Disjoint K₁ K₂ → K₁.verts ⊔ K₂.verts = ⊤ →
+        K₁.verts.Nonempty → K₂.verts.Nonempty → w H₁ H₂ ≤ w K₁ K₂ :=
+      fun K₁ K₂ hK hK' h₁ h₂ =>
+        (le_total _ _).elim id (hmin (j := (K₁, K₂)) ⟨hK, hK', h₁, h₂⟩)
+    let H : Fin 2 → Subgraph G := fun i ↦ if i = 0 then H₁ else H₂
+    use H
+    split_ands
+    · intro i; fin_cases i <;> simpa [H]
+    · simpa [H, Set.ext_iff] using hH'
+    · simp [H, hH, disjoint_comm]
+    · intro i v
+      by_contra! h
+      -- a vertex outside `H i` has no neighbours in `H i`, so `v ∈ H i`
+      have hv : v ∈ (H i).verts := by
+        by_contra hv
+        have hN : (H i).neighborSet v = ∅ :=
+          Set.eq_empty_of_forall_notMem fun u hu => hv ((H i).edge_vert hu)
+        have := hf i v
+        rw [hN, Set.ncard_empty] at h
+        omega
+      wlog hi : i = 0
+      · obtain rfl : i = 1 := by fin_cases i <;> simp_all
+        refine this k ![f 1, f 0] (fun j v => by fin_cases j <;> simp [hf])
+          (fun v => by simpa [Fin.sum_univ_two, add_comm] using hf' v) hV a b hab H₂ H₁ hne₂ hne₁
+          hH.symm (by rwa [sup_comm]) ?_ 0 v (by simpa [H] using h) (by simpa [H] using hv) rfl
+        intro K₁ K₂ hK hK' h₁ h₂
+        have hle := hmin K₂ K₁ hK.symm (by rwa [sup_comm]) h₂ h₁
+        simp only [w, Matrix.cons_val_zero, Matrix.cons_val_one] at hle ⊢
+        omega
+      · let K₁ : Subgraph G := H₁.deleteVerts {v}
+        let K₂ : Subgraph G := H₂ ⊔ G.singletonSubgraph v
+        have key₁ : (H₁.edgeSet.ncard : ℤ) = (K₁.edgeSet.ncard : ℤ) + (H₁.neighborSet v).ncard :=
+          mod_cast H₁.ncard_edgeSet_eq_deleteVerts_add v
+        have key₂ : (K₂.edgeSet.ncard : ℤ) = (H₂.edgeSet.ncard : ℤ) + (K₂.neighborSet v).ncard := by
+          -- `v ∈ H₁`, so `v ∉ H₂`
+          have hv₂ : v ∉ H₂.verts := by
+            intro hv₂
+            exact Set.disjoint_left.mp (Subgraph.disjoint_verts_iff_disjoint.mpr hH)
+              (by simpa [H, hi] using hv) hv₂
+          exact mod_cast H₂.ncard_edgeSet_sup_singletonSubgraph hv₂
+        have key : w K₁ K₂ < w H₁ H₂ := by
+          simp [w]
+          zify
+          clear hH' hab hf hf' hV hH
+          rw [key₁, key₂]
+          sorry
+        sorry
+  | succ n hmn H =>
+    specialize H (Fin.init f)
 
+    sorry
+
+open Finset in
+/-- Colouring version: every vertex has fewer than `f (c v) v` neighbours of its own colour. -/
+theorem Borodin_coloring {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] (k : ℕ) (f : Fin k → V → ℕ) (hf' : ∀ v, G.degree v < ∑ i, f i v) :
+    ∃ c : V → Fin k, ∀ v, #{u ∈ G.neighborFinset v | c u = c v} < f (c v) v := by
+  -- no vertices: nothing to prove; otherwise `hf'` forces at least one colour
+  obtain hV | ⟨⟨v₀⟩⟩ := isEmpty_or_nonempty V
+  · exact ⟨isEmptyElim, isEmptyElim⟩
+  have hk : 0 < k := by
+    rcases k with _ | k
+    · simpa using hf' v₀
+    · omega
+  -- weight: twice the number of monochromatic edges, plus the `f`-values of the unused colours
+  let w (c : V → Fin k) : ℕ :=
+    ∑ v, #{u ∈ G.neighborFinset v | c u = c v} + 2 * ∑ v, ∑ j ∈ univ.erase (c v), f j v
+  obtain ⟨c, -, hmin⟩ := exists_min_image univ w ⟨fun _ => ⟨0, hk⟩, mem_univ _⟩
+  refine ⟨c, fun v => ?_⟩
+  by_contra! h
+  -- pigeonhole: some colour `j` has fewer than `f j v` neighbours of `v`
+  obtain ⟨j, hj⟩ : ∃ j, #{u ∈ G.neighborFinset v | c u = j} < f j v := by
+    by_contra! hall
+    have hdeg := card_eq_sum_card_fiberwise (f := c) (s := G.neighborFinset v) (t := univ)
+      fun _ _ => mem_univ _
+    rw [G.card_neighborFinset_eq_degree] at hdeg
+    have := sum_le_sum fun j (_ : j ∈ univ) => hall j
+    have := hf' v
+    omega
+  -- moving `v` to colour `j` lowers the weight (should pass, not done yet)
+  have key : w (Function.update c v j) < w c := by
+    sorry
+  exact absurd (hmin _ (mem_univ _)) (not_le.mpr key)
+
+#check Fin.tail
+#check Disjoint
 
 
 
