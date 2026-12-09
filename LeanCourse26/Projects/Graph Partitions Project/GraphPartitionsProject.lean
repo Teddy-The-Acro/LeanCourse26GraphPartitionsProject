@@ -406,6 +406,15 @@ decreasing_by omega
 
 
 
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.Combinatorics.SimpleGraph.Subgraph
+import Mathlib.Order.Minimal
+import Mathlib.Tactic.FinCases
+
+#click_suggestions
+
 open SimpleGraph
 
 #check SimpleGraph.Subgraph
@@ -426,7 +435,7 @@ lemma SimpleGraph.Subgraph.ncard_edgeSet_eq_deleteVerts_add {V : Type*} [Finite 
     (Set.toFinite _) (Set.toFinite _),
     Set.ncard_image_of_injective _ fun _ _ h => Sym2.congr_right.mp h]
 
-/-- Adding a new vertex `v` to a subgraph adds exactly the edges at `v`. -/
+/-- Joining with a singleton adds an isolated vertex. The new vertex has no incident edges. -/
 lemma SimpleGraph.Subgraph.ncard_edgeSet_sup_singletonSubgraph {V : Type*} [Finite V]
     {G : SimpleGraph V} (K : G.Subgraph) {v : V} (hv : v ∉ K.verts) :
     (K ⊔ G.singletonSubgraph v).edgeSet.ncard =
@@ -439,46 +448,63 @@ lemma SimpleGraph.Subgraph.ncard_edgeSet_sup_singletonSubgraph {V : Type*} [Fini
   have := (K ⊔ G.singletonSubgraph v).ncard_edgeSet_eq_deleteVerts_add v
   rwa [hK] at this
 
+/-- Inducing on the enlarged vertex set adds an edge for each neighbour of `v` in `K`. -/
+lemma SimpleGraph.Subgraph.ncard_edgeSet_induce_insert {V : Type*} [Finite V]
+    {G : SimpleGraph V} (K : G.Subgraph) (hK : K.IsInduced) {v : V} (hv : v ∉ K.verts) :
+    let L := (⊤ : G.Subgraph).induce (insert v K.verts)
+    L.edgeSet.ncard = K.edgeSet.ncard + (L.neighborSet v).ncard := by
+  let L := (⊤ : G.Subgraph).induce (insert v K.verts)
+  have hdel : L.deleteVerts {v} = K := by
+    rw [← hK.induce_top_verts]
+    apply Subgraph.ext
+    · ext x
+      by_cases hx : x = v <;> simp [L, Subgraph.deleteVerts, hx, hv]
+    · funext x y
+      apply propext
+      simp only [L, Subgraph.induce_adj, Subgraph.induce_verts, Subgraph.top_adj, Set.mem_insert_iff]
+      grind
+  have h := L.ncard_edgeSet_eq_deleteVerts_add v
+  rwa [hdel] at h
+
+/-- The vertex classes are pairwise disjoint induced subgraphs covering `V`. -/
 theorem Borodin {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
     (k : ℕ) (hk : 2 ≤ k) (f : Fin k → V → ℕ) (hf : ∀ i v, 1 ≤ f i v)
-    (hf' : ∀ v, G.degree v ≤ ∑ i, f i v) :
-    ∃ H : Fin k → Subgraph G, (∀ i, Nonempty (H i).verts) ∧ (⨆ i, (H i).verts = ⊤) ∧ (∀ i j, i ≠ j → Disjoint (H i) (H j)) ∧
+    (hf' : ∀ v, G.degree v < ∑ i, f i v) :
+    ∃ H : Fin k → G.Subgraph, (∀ i, (H i).IsInduced) ∧
+      (⋃ i, (H i).verts) = Set.univ ∧ (∀ i j, i ≠ j → Disjoint (H i) (H j)) ∧
       (∀ i v, ((H i).neighborSet v).ncard < f i v) := by
+  classical
   induction k, hk using Nat.le_induction with
   | base =>
-    let (H : Subgraph G) : Fintype H.verts := Fintype.ofFinite H.verts
-    let w (H₁ H₂ : Subgraph G)  : ℕ :=
-      H₁.edgeSet.ncard + H₂.edgeSet.ncard + ∑ v ∈ H₁.verts, f 1 v + ∑ v ∈ H₂.verts, f 0 v
-    obtain hV | hV := subsingleton_or_nontrivial V
-    · -- at most one vertex: no pair of nonempty disjoint subgraphs exists, handle separately
-      sorry
-    obtain ⟨a, b, hab⟩ := exists_pair_ne V
-
-    obtain ⟨⟨H₁, H₂⟩, ⟨hH, hH', hne₁, hne₂⟩, hmin⟩ :=
+    let w (H₁ H₂ : G.Subgraph) : ℕ :=
+      H₁.edgeSet.ncard + H₂.edgeSet.ncard +
+        (∑ v ∈ H₁.verts.toFinset, f 1 v) + ∑ v ∈ H₂.verts.toFinset, f 0 v
+    -- Empty parts are allowed, so the whole graph and the empty graph give a candidate.
+    obtain ⟨⟨H₁, H₂⟩, ⟨hH, hH', hInd₁, hInd₂⟩, hmin⟩ :=
       exists_minimalFor_of_wellFoundedLT
-        (fun (H : Subgraph G × Subgraph G) ↦ (Disjoint H.1 H.2) ∧ (H.1.verts ⊔ H.2.verts = ⊤) ∧
-         H.1.verts.Nonempty ∧ H.2.verts.Nonempty)
-        (fun H ↦ w H.1 H.2)
-        ⟨((⊤ : Subgraph G).induce {a}, (⊤ : Subgraph G).induce {a}ᶜ),
-          Subgraph.disjoint_verts_iff_disjoint.mp (by simp), by simp, ⟨a, by simp⟩,
-          ⟨b, by simpa using hab.symm⟩⟩
-    replace hne₁ : H₁.verts.Nonempty := hne₁
-    replace hne₂ : H₂.verts.Nonempty := hne₂
-    replace  hH : Disjoint H₁ H₂ := hH
-    replace hH' : H₁.verts ⊔ H₂.verts = ⊤ := hH'
-    replace hmin : ∀ K₁ K₂, Disjoint K₁ K₂ → K₁.verts ⊔ K₂.verts = ⊤ →
-        K₁.verts.Nonempty → K₂.verts.Nonempty → w H₁ H₂ ≤ w K₁ K₂ :=
+        (fun H : G.Subgraph × G.Subgraph => Disjoint H.1 H.2 ∧
+          H.1.verts ∪ H.2.verts = Set.univ ∧ H.1.IsInduced ∧ H.2.IsInduced)
+        (fun H => w H.1 H.2)
+        ⟨(⊤, ⊥), disjoint_bot_right, by simp, Subgraph.IsInduced.top, by
+          intro x hx
+          exact False.elim hx⟩
+    replace hInd₁ : H₁.IsInduced := hInd₁
+    replace hInd₂ : H₂.IsInduced := hInd₂
+    replace hH : Disjoint H₁ H₂ := hH
+    replace hH' : H₁.verts ∪ H₂.verts = Set.univ := hH'
+    replace hmin : ∀ K₁ K₂, Disjoint K₁ K₂ → K₁.verts ∪ K₂.verts = Set.univ →
+        K₁.IsInduced → K₂.IsInduced → w H₁ H₂ ≤ w K₁ K₂ :=
       fun K₁ K₂ hK hK' h₁ h₂ =>
         (le_total _ _).elim id (hmin (j := (K₁, K₂)) ⟨hK, hK', h₁, h₂⟩)
-    let H : Fin 2 → Subgraph G := fun i ↦ if i = 0 then H₁ else H₂
-    use H
-    split_ands
-    · intro i; fin_cases i <;> simpa [H]
+    let H : Fin 2 → G.Subgraph := fun i => if i = 0 then H₁ else H₂
+    refine ⟨H, ?_, ?_, ?_, ?_⟩
+    · intro i
+      fin_cases i <;> simp [H, hInd₁, hInd₂]
     · simpa [H, Set.ext_iff] using hH'
     · simp [H, hH, disjoint_comm]
     · intro i v
       by_contra! h
-      -- a vertex outside `H i` has no neighbours in `H i`, so `v ∈ H i`
+      -- Outside a part, the neighbour set is empty and the bound is positive.
       have hv : v ∈ (H i).verts := by
         by_contra hv
         have hN : (H i).neighborSet v = ∅ :=
@@ -489,34 +515,73 @@ theorem Borodin {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Dec
       wlog hi : i = 0
       · obtain rfl : i = 1 := by fin_cases i <;> simp_all
         refine this k ![f 1, f 0] (fun j v => by fin_cases j <;> simp [hf])
-          (fun v => by simpa [Fin.sum_univ_two, add_comm] using hf' v) hV a b hab H₂ H₁ hne₂ hne₁
-          hH.symm (by rwa [sup_comm]) ?_ 0 v (by simpa [H] using h) (by simpa [H] using hv) rfl
+          (fun v => by simpa [Fin.sum_univ_two, add_comm] using hf' v) H₂ H₁ hInd₂ hInd₁
+          hH.symm (by rwa [Set.union_comm]) ?_ 0 v (by simpa [H] using h)
+          (by simpa [H] using hv) rfl
         intro K₁ K₂ hK hK' h₁ h₂
-        have hle := hmin K₂ K₁ hK.symm (by rwa [sup_comm]) h₂ h₁
+        have hle := hmin K₂ K₁ hK.symm (by rwa [Set.union_comm]) h₂ h₁
         simp only [w, Matrix.cons_val_zero, Matrix.cons_val_one] at hle ⊢
         omega
-      · let K₁ : Subgraph G := H₁.deleteVerts {v}
-        let K₂ : Subgraph G := H₂ ⊔ G.singletonSubgraph v
-        have key₁ : (H₁.edgeSet.ncard : ℤ) = (K₁.edgeSet.ncard : ℤ) + (H₁.neighborSet v).ncard :=
-          mod_cast H₁.ncard_edgeSet_eq_deleteVerts_add v
-        have key₂ : (K₂.edgeSet.ncard : ℤ) = (H₂.edgeSet.ncard : ℤ) + (K₂.neighborSet v).ncard := by
-          -- `v ∈ H₁`, so `v ∉ H₂`
-          have hv₂ : v ∉ H₂.verts := by
-            intro hv₂
-            exact Set.disjoint_left.mp (Subgraph.disjoint_verts_iff_disjoint.mpr hH)
-              (by simpa [H, hi] using hv) hv₂
-          exact mod_cast H₂.ncard_edgeSet_sup_singletonSubgraph hv₂
+      · let K₁ := H₁.deleteVerts {v}
+        let K₂ := (⊤ : G.Subgraph).induce (insert v H₂.verts)
+        have hv₂ : v ∉ H₂.verts := by
+          intro hv₂
+          exact Set.disjoint_left.mp (Subgraph.disjoint_verts_iff_disjoint.mpr hH)
+            (by simpa [H, hi] using hv) hv₂
+        have key₁ : H₁.edgeSet.ncard = K₁.edgeSet.ncard + (H₁.neighborSet v).ncard :=
+          H₁.ncard_edgeSet_eq_deleteVerts_add v
+        have key₂ : K₂.edgeSet.ncard = H₂.edgeSet.ncard + (K₂.neighborSet v).ncard :=
+          H₂.ncard_edgeSet_induce_insert hInd₂ hv₂
         have key : w K₁ K₂ < w H₁ H₂ := by
-          simp [w]
-          zify
-          clear hH' hab hf hf' hV hH
+          unfold w
           rw [key₁, key₂]
+          -- TODO: Compare the two vertex sums using the strict degree hypothesis.
           sorry
+        -- TODO: Apply minimality to the moved pair and contradict `key`.
         sorry
   | succ n hmn H =>
-    specialize H (Fin.init f)
-
+    -- Merge the last bound into the first so that the sum of the bounds is preserved.
+    let g (i : Fin n) (v : V) := f i.castSucc v + if i.val = 0 then f (Fin.last n) v else 0
+    specialize H g
+    -- TODO: Use the induction hypothesis and split the class with the merged bound.
     sorry
+
+open Finset in
+/-- Colouring version: every vertex has fewer than `f (c v) v` neighbours of its own colour. -/
+theorem Borodin_coloring {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] (k : ℕ) (f : Fin k → V → ℕ) (hf' : ∀ v, G.degree v < ∑ i, f i v) :
+    ∃ c : V → Fin k, ∀ v, #{u ∈ G.neighborFinset v | c u = c v} < f (c v) v := by
+  -- no vertices: nothing to prove; otherwise `hf'` forces at least one colour
+  obtain hV | ⟨⟨v₀⟩⟩ := isEmpty_or_nonempty V
+  · exact ⟨isEmptyElim, isEmptyElim⟩
+  have hk : 0 < k := by
+    rcases k with _ | k
+    · simpa using hf' v₀
+    · omega
+  -- Each monochromatic edge is counted twice, so the unused-colour penalties are doubled too.
+  let w (c : V → Fin k) : ℕ :=
+    ∑ v, #{u ∈ G.neighborFinset v | c u = c v} + 2 * ∑ v, ∑ j ∈ univ.erase (c v), f j v
+  obtain ⟨c, -, hmin⟩ := exists_min_image univ w ⟨fun _ => ⟨0, hk⟩, mem_univ _⟩
+  refine ⟨c, fun v => ?_⟩
+  by_contra! h
+  -- pigeonhole: some colour `j` has fewer than `f j v` neighbours of `v`
+  obtain ⟨j, hj⟩ : ∃ j, #{u ∈ G.neighborFinset v | c u = j} < f j v := by
+    by_contra! hall
+    have hdeg := card_eq_sum_card_fiberwise (f := c) (s := G.neighborFinset v) (t := univ)
+      fun _ _ => mem_univ _
+    rw [G.card_neighborFinset_eq_degree] at hdeg
+    have hsum : (∑ j, f j v) ≤ G.degree v := by
+      rw [hdeg]
+      exact Finset.sum_le_sum fun j _ => hall j
+    exact (not_lt_of_ge hsum) (hf' v)
+  -- TODO: Compare the weights before and after changing only the colour of v.
+  have key : w (Function.update c v j) < w c := by
+    sorry
+  exact absurd (hmin _ (mem_univ _)) (not_le.mpr key)
+
+#check Fin.tail
+#check Disjoint
+
 
 open Finset in
 /-- Colouring version: every vertex has fewer than `f (c v) v` neighbours of its own colour. -/
