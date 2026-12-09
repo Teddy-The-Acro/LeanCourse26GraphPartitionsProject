@@ -582,7 +582,7 @@ theorem Borodin {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Dec
           (by simpa [H] using hv) rfl
         intro K₁ K₂ hK hK' h₁ h₂
         have hle := hmin K₂ K₁ hK.symm (by rwa [Set.union_comm]) h₂ h₁
-        simp only [w, Matrix.cons_val_zero, Matrix.cons_val_one] at hle ⊢
+        simp only [w, sMatrix.cons_val_zero, Matrix.cons_val_one] at hle ⊢
         omega
       · let K₁ := H₁.deleteVerts {v}
         let K₂ := (⊤ : G.Subgraph).induce (insert v H₂.verts)
