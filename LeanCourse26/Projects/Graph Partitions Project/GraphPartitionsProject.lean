@@ -1,5 +1,5 @@
 module
-
+public import Mathlib.Data.Finset.Basic
 public import Mathlib.Algebra.Order.Ring.Rat
 public import Mathlib.Combinatorics.Enumerative.DoubleCounting
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
@@ -174,7 +174,28 @@ lemma exists_min_partitionWeight
   apply Finset.exists_min_image S.powerset
     (fun A => partitionWeight G f₁ f₂ A (S \ A))
   exact Finset.powerset_nonempty S
-
+/-- A vertex has the same degree in `C` whether we view `C` inside `B` or inside `V`. -/
+lemma degree_in_subpart {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj]
+    (B : Finset V) (C : Finset B) (w : B) (hw : w ∈ C) :
+    (G.induce (C.map (.subtype (· ∈ B)) : Set V)).degree
+        ⟨(w : V), Finset.mem_map.mpr ⟨w, hw, rfl⟩⟩ =
+      ((G.induce (B : Set V)).induce (C : Set B)).degree ⟨w, hw⟩ := by
+  -- The embedding sends a vertex ⟨v, hv⟩ of B to its underlying vertex v in V.
+  let e : B ↪ V := .subtype (· ∈ B)
+  have hCB : C.map e ⊆ B := Finset.map_subtype_subset (t := (B : Set V)) C
+  -- The neighbors of w in G[B], viewed in V, are exactly its neighbors in G that lie in B.
+  have neighborsInB : ((G.induce (B : Set V)).neighborFinset w).map e =
+      G.neighborFinset (w : V) ∩ B := by
+    ext v
+    simp [e]
+  -- Restrict the neighbors of w to C. The image of C in V already lies in B.
+  have neighbors :
+      ((G.induce (B : Set V)).neighborFinset w ∩ C).map e =
+        G.neighborFinset (w : V) ∩ C.map e := by
+    rw [Finset.map_inter, neighborsInB, Finset.inter_assoc, Finset.inter_eq_right.mpr hCB]
+  -- The degree counts these neighbors, and the embedding preserves their number.
+  rw [degree_in_part, degree_in_part, ← neighbors, Finset.card_map]
 
 
 
