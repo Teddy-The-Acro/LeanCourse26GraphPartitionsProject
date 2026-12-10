@@ -17,7 +17,7 @@ The proofs of the first and third result are given explicitly where as the secon
 There is also a different way to state the third result using graph colorings.
 For any undirected Graph $G$ and functions $f_i : V(G)\to \mathbb{Z}_{\ge 1}, i=1,2,\dots,k$ $k\ge 2$, s.t.
   $d_G(v)<f_1(v)+f_2(v)+\dots+f_k(v), \forall v\in V(G)$
-there is a coloring $c : V(G) \to \{Colors 1 to k\}$ of $G$ with $k$ colors, s.t. every vertex $v$ has a maximum of $f_{c(v)}(v) neighbors in the same color.
+there is a coloring $c : V(G) \to \{Colors 1 to k\}$ of $G$ with $k$ colors, s.t. every vertex $v$ has a maximum of $f_{c(v)}(v)$ neighbors in the same color.
 
 Prior to handing in your project, replace this text by a project description (or include a pdf file with a project description), answering the following:
 * What are the main results in your formalization.
