@@ -148,20 +148,15 @@ theorem exists_partition_maxDegree_le
 Then `V` splits into `k` disjoint parts `A i` such that each `v ∈ A i` has fewer than `f i v`
 neighbours in `A i`.
 
-**Idea (local search).** Take two parts with bounds `p, q`, where `deg v < p v + q v`.
-Call `v ∈ A` *unhappy* if it has at least `p v` neighbours in `A` (same for `B` with `q`).
-Give every split an energy
+**Idea.** For two parts with bounds `p, q` (`deg v < p v + q v`), take the split `(A, Aᶜ)`
+minimising
 
-  `weight (A, B) = e(A) + e(B) + ∑_{v ∈ A} q v + ∑_{v ∈ B} p v`,
+  `weight (A, B) = e(A) + e(B) + ∑_{v ∈ A} q v + ∑_{v ∈ B} p v`.
 
-the edges inside the parts plus, for each vertex, the bound of the part it is *not* in.
-Moving an unhappy `v` from `A` to `B` always lowers the energy. With `a`, `b` its neighbours
-in `A`, `B`, the edges change by `b - a` and its own term changes from `q v` to `p v`.
-Unhappy means `a ≥ p v`, and `a + b < p v + q v` then forces `b < q v`, so the change
-`(b - q v) + (p v - a)` is negative. Hence a split of minimum energy has no unhappy vertex.
-
-For `k` parts, treat parts `1, …, k-1` as one big part with bound `f 1 + ⋯ + f (k-1)`,
-split off part `0` as above, then split the big part again (induction on `k`).
+If some `v ∈ A` had `a ≥ p v` neighbours in `A` and `b` in `B`, then `b < q v`, and moving `v`
+to `B` changes the weight by `(b - a) + (p v - q v) < 0`: a contradiction. By symmetry the
+same holds in `B`. For `k` parts, split off part `0` against the sum of the other bounds,
+then recurse inside the second part.
 
 **Plan of the Lean proof.**
 1. `degree_lt_of_min_weight`: the exchange argument above, for one side.
@@ -268,8 +263,7 @@ lemma degree_lt_of_min_weight (p q : V → ℕ) (A : Finset V)
       ← Finset.add_sum_erase A q hv, ← lost, ← gained] at weights
     dsimp only [a, b]
     omega
-  -- If v were unhappy (a ≥ p v), then `total` gives b < q v, so b + p v < a + q v:
-  -- the move would lower the weight, contradicting `old_le_new`.
+  -- If a ≥ p v, then b < q v (from `total`), so the move would lower the weight.
   rw [degree_in_part]
   change a < p v
   omega
@@ -341,8 +335,7 @@ end Theorem3
 has fewer than `f i v` neighbours in that part.
 
 Proof by induction on `k = m + 1`. For one part, take all of `V`. Otherwise split off a
-first part `A` (Step 2), partition `G[Aᶜ]` by induction, and reassemble (Step 3).
-(`hk` and `hpos` are not needed by the proof; they are kept to match the original statement.) -/
+first part `A` (Step 2), partition `G[Aᶜ]` by induction, and reassemble (Step 3). -/
 theorem exists_partition_with_vertex_degree_bounds
   {V : Type*} [Fintype V] [DecidableEq V]
   (G : SimpleGraph V) [DecidableRel G.Adj]
