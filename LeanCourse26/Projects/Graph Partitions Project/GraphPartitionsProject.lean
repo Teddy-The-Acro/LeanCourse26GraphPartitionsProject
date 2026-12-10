@@ -209,7 +209,8 @@ lemma degree_in_subpart {V : Type*} [Fintype V] [DecidableEq V]
     (G.induce (C.map (.subtype (· ∈ B)) : Set V)).degree
         ⟨(w : V), Finset.mem_map.mpr ⟨w, hw, rfl⟩⟩ =
       ((G.induce (B : Set V)).induce (C : Set B)).degree ⟨w, hw⟩ := by
-  -- The embedding sends a vertex ⟨v, hv⟩ of B to its underlying vertex v in V.
+  -- e is the inclusion B ⊆ V: it sends ⟨v, hv⟩ to v. It is injective, so mapping
+  -- along it preserves the number of neighbours.
   let e : B ↪ V := .subtype (· ∈ B)
   have hCB : C.map e ⊆ B := Finset.map_subtype_subset (t := (B : Set V)) C
   -- The neighbors of w in G[B], viewed in V, are exactly its neighbors in G that lie in B.
