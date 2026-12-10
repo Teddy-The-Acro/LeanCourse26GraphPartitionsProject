@@ -144,7 +144,8 @@ theorem exists_partition_maxDegree_le
 
 /-! ## Theorem 3
 
-**Statement.** Let `k ≥ 2` and `f 0, …, f (k-1) : V → ℕ` with `deg v < ∑ i, f i v` for all `v`.
+**Statement.** Let `k ≥ 2` and `f 0, …, f (k-1) : V → ℕ` with `1 ≤ f i v` and
+`deg v < ∑ i, f i v` for all `i` and `v`.
 Then `V` splits into `k` disjoint parts `A i` such that each `v ∈ A i` has fewer than `f i v`
 neighbours in `A i`.
 
@@ -153,8 +154,9 @@ minimising
 
   `weight (A, B) = e(A) + e(B) + ∑_{v ∈ A} q v + ∑_{v ∈ B} p v`.
 
-If some `v ∈ A` had `a ≥ p v` neighbours in `A` and `b` in `B`, then `b < q v`, and moving `v`
-to `B` changes the weight by `(b - a) + (p v - q v) < 0`: a contradiction. By symmetry the
+If some `v ∈ A` had `a ≥ p v` neighbours in `A` and `b` in `B`, then `b < q v`. Moving `v`
+to `B` replaces its contribution `a + q v` to the weight by `b + p v`, and
+`b + p v < a + q v`: the weight drops, a contradiction. By symmetry the
 same holds in `B`. For `k` parts, split off part `0` against the sum of the other bounds,
 then recurse inside the second part.
 
