@@ -818,6 +818,7 @@ theorem exists_partition_maxDegree_k
       (∀ i j : Fin k, i ≠ j → Disjoint (g i) (g j)) ∧
       (Finset.biUnion Finset.univ g = Finset.univ) ∧
       (∀ i : Fin k, (G.induce (g i)).maxDegree ≤ d i) := by
+      -- proving that assumptions of thm 3 apply
         let f : Fin k → V → ℕ :=
           fun i v => d i + 1
         have hpos : ∀ (i : Fin k) (v : V), 1 ≤ f i v := by
@@ -837,15 +838,18 @@ theorem exists_partition_maxDegree_k
               rw [Finset.sum_add_distrib, Nat.add_right_inj]
               simp
             _ = ∑ i : Fin k, f i v := by unfold f; rfl
-        have h3: ∃ A : Fin k → Finset V,
+        -- applying thm 3
+        have hthm3: ∃ A : Fin k → Finset V,
           (∀ i j : Fin k, i ≠ j → Disjoint (A i) (A j)) ∧
           (Finset.univ.biUnion A = Finset.univ) ∧
           ∀ (i : Fin k) (v : V) (hv : v ∈ A i),
             (G.induce (A i : Set V)).degree ⟨v, hv⟩ < f i v := by
               exact exists_partition_with_vertex_degree_bounds G k hk f hpos hsum
-        obtain ⟨g, ⟨hg1, hg2, hg3⟩⟩ := h3
+        -- proving that A satisfies the goals:
+        obtain ⟨g, ⟨hg1, hg2, hg3⟩⟩ := hthm3
         use g
-        refine ⟨hg1, hg2, ?_⟩
+        refine ⟨hg1, hg2, ?_⟩ -- Pairwise disjointness and Union
+        -- Degree constraints:
         intro i
         specialize hg3 i
         by_cases hnonempty : Nonempty ↑ (g i)
