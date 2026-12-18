@@ -22,7 +22,7 @@ variable {V : Type*} {v w : V} {G : SimpleGraph V} {s t : Set V}
 
 /-General lemmas-/
 
--- The degree of v in G[S] is the number of neighbors of v that belong to S.
+/-- The degree of v in G[S] is the number of neighbors of v that belong to S. -/
 lemma degree_in_part
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -36,7 +36,7 @@ lemma degree_in_part
   rw [← neighbors]
   simp
 
--- Removing v from S deletes one edge of G[S] for each neighbor of v in S.
+/-- Removing v from S deletes one edge of G[S] for each neighbor of v in S.-/
 lemma edges_after_removing_vertex
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -56,21 +56,21 @@ lemma edges_after_removing_vertex
       map_rel_iff' := Iff.rfl }
   change _ + H.degree p = H.edgeFinset.card
   rw [← e.card_edgeFinset_eq, H.card_edgeFinset_induce_compl_singleton,
-    H.card_edgeFinset_deleteIncidenceSet]
+      H.card_edgeFinset_deleteIncidenceSet]
   exact Nat.sub_add_cancel (H.degree_le_card_edgeFinset p)
 
 
 
 /-Lemmas and definitions for Problem 1-/
 
--- Calculate the number of edges divided by max degree in each part; sum results.
+/-- Calculate the number of edges divided by max degree in each part; sum results.-/
 noncomputable def partitionWeightP1 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (a b : ℕ) (A B : Finset V) : Rat :=
   ((G.induce (A : Set V)).edgeFinset.card : Rat) / a +
   ((G.induce (B : Set V)).edgeFinset.card : Rat) / b
 
--- Choosing A ⊆ S determines both parts, A and S \ A, so we minimize over A alone.
+/-- Choosing A ⊆ S determines both parts, A and S \ A, so we minimize over A alone.-/
 lemma exists_min_partitionWeightP1
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -168,11 +168,10 @@ then recurse inside the second part.
 -/
 
 /-! ### Definitions -/
-
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 /-- The weight we minimise: edges inside `A` and `B`, plus, for every vertex, the bound of
 the part it is *not* in (`q` on `A`, `p` on `B`). -/
-noncomputable def partitionWeight {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
+noncomputable def partitionWeight
     (p q : V → ℕ) (A B : Finset V) : ℕ :=
   (G.induce (A : Set V)).edgeFinset.card +
   (G.induce (B : Set V)).edgeFinset.card +
@@ -190,10 +189,10 @@ lemma sum_eq_first_add_tail {V : Type*} {n : ℕ}
   unfold tailBound
   exact Fin.sum_univ_succ (fun i => f i v)
 
+-- Canceled linter for golfing.
+set_option linter.unusedSectionVars false
 /-- A minimum-weight split `(A, S \ A)` of `S` exists (finitely many choices of `A ⊆ S`). -/
 lemma exists_min_partitionWeight
-    {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
     (p q : V → ℕ) (S : Finset V) :
     ∃ A ∈ S.powerset, ∀ C ∈ S.powerset,
       partitionWeight G p q A (S \ A) ≤
@@ -203,8 +202,7 @@ lemma exists_min_partitionWeight
   exact Finset.powerset_nonempty S
 
 /-- Degrees in a part `C ⊆ B` are the same whether `C` is seen inside `G[B]` or inside `G`. -/
-lemma degree_in_subpart {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
+lemma degree_in_subpart
     (B : Finset V) (C : Finset B) (w : B) (hw : w ∈ C) :
     (G.induce (C.map (.subtype (· ∈ B)) : Set V)).degree
         ⟨(w : V), Finset.mem_map.mpr ⟨w, hw, rfl⟩⟩ =
@@ -230,8 +228,7 @@ lemma degree_in_subpart {V : Type*} [Fintype V] [DecidableEq V]
 
 namespace Theorem3
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- Swapping the parts together with their bounds does not change the weight. -/
 lemma partitionWeight_swap (p q : V → ℕ) (A B : Finset V) :
@@ -340,8 +337,6 @@ has fewer than `f i v` neighbours in that part.
 Proof by induction on `k = m + 1`. For one part, take all of `V`. Otherwise split off a
 first part `A` (Step 2), partition `G[Aᶜ]` by induction, and reassemble (Step 3). -/
 theorem exists_partition_with_vertex_degree_bounds
-  {V : Type*} [Fintype V] [DecidableEq V]
-  (G : SimpleGraph V) [DecidableRel G.Adj]
   (k : ℕ) (hk : 2 ≤ k)
   (f : Fin k → V → ℕ)
   (hpos : ∀ (i : Fin k) (v : V), 1 ≤ f i v)
@@ -386,8 +381,7 @@ The intended proof minimises a weight over colourings and recolours a single ver
 
 open Finset in
 /-- Colouring version: every vertex has fewer than `f (c v) v` neighbours of its own colour. -/
-theorem Borodin_coloring {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (k : ℕ) (f : Fin k → V → ℕ) (hf' : ∀ v, G.degree v < ∑ i, f i v) :
+theorem Borodin_coloring (k : ℕ) (f : Fin k → V → ℕ) (hf' : ∀ v, G.degree v < ∑ i, f i v) :
     ∃ c : V → Fin k, ∀ v, #{u ∈ G.neighborFinset v | c u = c v} < f (c v) v := by
   -- no vertices: nothing to prove; otherwise `hf'` forces at least one colour
   obtain hV | ⟨⟨v₀⟩⟩ := isEmpty_or_nonempty V
@@ -435,7 +429,6 @@ theorem exists_partition_maxDegree_k
         have hpos : ∀ (i : Fin k) (v : V), 1 ≤ f i v := by
           intro i v
           rw [Order.one_le_iff_pos]
-          unfold f
           apply Nat.add_one_pos
         have hsum : ∀ v : V, G.degree v < ∑ i : Fin k, f i v := by
           intro v
@@ -459,9 +452,8 @@ theorem exists_partition_maxDegree_k
         -- proving that A satisfies the goals:
         obtain ⟨g, ⟨hg1, hg2, hg3⟩⟩ := hthm3
         use g
-        refine ⟨hg1, hg2, ?_⟩ -- Pairwise disjointness and Union
+        refine ⟨hg1, hg2, fun i => ?_⟩ -- Pairwise disjointness and Union
         -- Degree constraints:
-        intro i
         specialize hg3 i
         by_cases hnonempty : Nonempty ↑ (g i)
         · have h : ∃ v, (induce (↑(g i)) G).maxDegree  = (induce (↑(g i)) G).degree v  := by
